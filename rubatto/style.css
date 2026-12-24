@@ -419,3 +419,14 @@ body.focus-mode{overflow:hidden;background:var(--paper)}
 [data-theme="dark"] .activity-line{stroke:#87cbed}
 .activity-staff{color:var(--piano-ink)}
 .score-views{flex-wrap:wrap}
+
+/* Score display is pinned at the start of Focus controls and visible above
+   the score in normal view. Keep the selector usable at narrow widths. */
+.reader-actions{flex-wrap:wrap;justify-content:flex-end}
+.score-views{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;color:var(--ink);font:600 .79rem var(--sans);white-space:nowrap}
+.score-views select{font:500 .8rem var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:7px 8px;max-width:100%;min-width:0}
+#focus-view-tools{flex:none}
+#focus-toolbar #focus-view-tools .score-views select{min-height:30px;padding:3px 5px;font-size:.75rem}
+.focus-mode[data-focus-placement="left"] #focus-view-tools{order:-1}
+.focus-mode[data-focus-placement="left"] #focus-view-tools .score-views select{width:100%}
+@media(max-width:700px){.reader .page-head{flex-wrap:wrap}.reader-actions{justify-content:flex-start}#focus-toolbar:not([hidden]){flex-wrap:wrap}.focus-mode:not([data-focus-placement="left"]) #focus-toolbar .focus-main-tools{order:3;flex-basis:100%}}

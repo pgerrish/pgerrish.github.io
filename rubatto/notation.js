@@ -347,21 +347,26 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
   const anchors=lanes.map(()=>[]);
   const hasEndings=score.bars.some(b=>b.barlines?.left?.ending||b.barlines?.right?.ending);
   let openEnding=null;
-  const panels=systems.map((items,si)=>{
-    let H=hasEndings?20:0;
-    const extents=lanes.map((lane,i)=>{
+  const systemExtents=systems.map(items=>lanes.map((lane,i)=>{
       const all=items.flatMap(m=>m.staves[i]).filter(n=>n.pitch!=null);
       const top=clamp(Math.max(i?28:40,...all.map(n=>n.coord-16)),i?28:40,225);
       const bottom=Math.max(i?62:69,...all.map(n=>64-n.coord));
       return {top,bottom};
-    });
-    const guideExtent=extents[lanes.indexOf(guide)],otherExtent=extents.reduce((total,e,i)=>total+(lanes[i]===guide?0:e.top+e.bottom),0);
-    const height=Number.isFinite(layout.availableHeight)?layout.availableHeight:650;
-    // Only non-solo notation is scaled, uniformly in both dimensions.
-    const compactScale=clamp((height-H-guideExtent.top-guideExtent.bottom)/Math.max(1,otherExtent),.18,.68);
+    }));
+  const height=Number.isFinite(layout.availableHeight)?layout.availableHeight:650;
+  const targetHeight=height-(hasEndings?20:0);
+  const guideIndex=lanes.indexOf(guide);
+  const compactScale=compact?clamp(Math.min(...systemExtents.map(extents=>{
+    const guideExtent=extents[guideIndex],otherExtent=extents.reduce((total,e,i)=>total+(i===guideIndex?0:e.top+e.bottom),0);
+    return (targetHeight-guideExtent.top-guideExtent.bottom)/Math.max(1,otherExtent);
+  })),.18,.68):1;
+  const activityHeight=activity?clamp(Math.min(...systemExtents.map(extents=>(targetHeight-extents[guideIndex].top-extents[guideIndex].bottom)/Math.max(1,lanes.length-1))),12,19):19;
+  const panels=systems.map((items,si)=>{
+    let H=hasEndings?20:0;
+    const extents=systemExtents[si];
     const factors=lanes.map(lane=>compact&&lane!==guide?compactScale:1);
     const rows=lanes.map((lane,i)=>{
-      if(activity&&lane!==guide){const laneHeight=clamp((height-guideExtent.top-guideExtent.bottom)/(lanes.length-1),12,19),Y=H+laneHeight/2;H+=laneHeight;return Y;}
+      if(activity&&lane!==guide){const Y=H+activityHeight/2;H+=activityHeight;return Y;}
       const {top,bottom}=extents[i],scale=factors[i];
       const Y=H+top*scale;
       H=Y+bottom*scale-(full&&!ensemble&&!compact&&!activity&&i<2?18:0);
@@ -385,7 +390,7 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
     items.forEach(({b,staves,need},j)=>{
       const pad=j===0?head:0;
       const scale=(W-inset-head-2)/weight;
-      const width=pad+need*(layout.usePrintBreaks?Math.min(1.3,scale):scale);
+      const width=pad+need*(layout.usePrintBreaks&&!layout.justifySystems?Math.min(1.3,scale):scale);
       const note=annotations[b.index+1],number=xml(score.bars[b.index].number??b.index+1);
       const markers=score.bars[b.index].barlines,begin=markers?.left?.repeat==="forward",finish=markers?.right?.repeat==="backward";
       const lead=begin?15:0,trail=finish?15:0;
