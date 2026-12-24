@@ -1,4 +1,4 @@
-import {browserLibrary} from "./browser-library.js";
+import {browserLibrary} from "./browser-library.js?v=scoreviews-2";
 import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 
 export async function libraryRequest(action,data={}){

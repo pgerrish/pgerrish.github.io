@@ -264,17 +264,45 @@ function endingMarkup(segment,y){
       `<text class="ending-label" x="${round(x1+5)}" y="${round(y+11)}">${number.replace(/\.$/,"")}.</text>`:"")+
     (stop?line(x2,y,x2,y+13,'stroke="currentColor" stroke-width="1"'):"")+"</g>";
 }
-function slurMarkup(x1,y1,x2,y2,below){
+function slurMarkup(x1,y1,x2,y2,below,factor=1){
   if(x2<=x1+1)return "";
-  const sign=below?1:-1,span=x2-x1,depth=sign*clamp(span/8,9,31);
+  const sign=below?1:-1,span=x2-x1,depth=sign*clamp(span/8,9*factor,31*factor);
   const d=`M${round(x1)} ${round(y1)} C${round(x1+span*.27)} ${round(y1+depth)} ${round(x2-span*.27)} ${round(y2+depth)} ${round(x2)} ${round(y2)}`;
-  return `<path class="bowing-slur" d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" pointer-events="none"/>`;
+  return `<path class="bowing-slur" d="${d}" fill="none" stroke="currentColor" stroke-width="${1.2*factor}" stroke-linecap="round" pointer-events="none"/>`;
+}
+// Merge overlapping notes (including chords and ties), leaving genuine rests blank.
+export function playingIntervals(notes,start,end){
+  const spans=notes.filter(n=>n.pitch!=null&&n.duration>0)
+    .map(n=>[Math.max(start,n.beat),Math.min(end,n.beat+n.duration)])
+    .filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const [a,b] of spans){
+    if(merged.length&&a<=merged.at(-1)[1]+.0001)merged.at(-1)[1]=Math.max(merged.at(-1)[1],b);
+    else merged.push([a,b]);
+  }
+  return merged;
+}
+function beatPosition(positions,bar,left,right){
+  // The guide's engraved attacks are anchors; interpolate between them so
+  // other strings and winds' entrances agree visually with the printed solo.
+  const points=[[bar.start,left],...Array.from(positions||[]).map(([k,x])=>[k/1000,x])
+    .filter(([beat,x])=>beat>bar.start+.0001&&beat<bar.end-.0001&&x>left&&x<right),
+    [bar.end,right]].sort((a,b)=>a[0]-b[0]);
+  return beat=>{
+    if(beat<=points[0][0])return points[0][1];
+    for(let i=1;i<points.length;i++)if(beat<=points[i][0]){
+      const [a,x]=points[i-1],[b,y]=points[i];
+      return x+(y-x)*(beat-a)/(b-a);
+    }
+    return right;
+  };
 }
 export function engrave(score,track,transpose,actualWidth,annotations={},view="solo",layout={}) {
   if(track.written)track=track.written;
-  const W=clamp(Math.round(actualWidth)||820,218,1250),full=view==="full",ensemble=track.chamber;
-  const lanes=ensemble?(full?ensemble.map(c=>c.id):[track.chair]):full?["solo",...hands]:["solo"];
-  const labeled=!!(score.imported||score.paired||ensemble||score.staffLabels);
+  const W=clamp(Math.round(actualWidth)||820,218,1250),full=["full","compact","activity"].includes(view),ensemble=track.chamber,compact=view==="compact",activity=view==="activity";
+  const guide=track.chair??"solo";
+  const lanes=ensemble?(full?(compact||activity?[guide,...ensemble.map(c=>c.id).filter(id=>id!==guide)]:ensemble.map(c=>c.id)):[guide]):full?["solo",...hands]:["solo"];
+  const labeled=!!(compact||activity||score.imported||score.paired||ensemble||score.staffLabels);
   const abbr=lanes.map(lane=>{
     const chair=ensemble?.find(c=>c.id===lane);
     if(chair){
@@ -284,7 +312,7 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
     return staffAbbr(score.staffLabels?.[lane]||(lane==="solo"?score.instrument:"Piano"));
   });
   const inset=labeled?Math.min(82,Math.max(33,...abbr.map(v=>v.length*5.8+10))):full?10:0;
-  const piano=full&&!ensemble?pianoNotes(score,track):null,guide=track.chair??"solo";
+  const piano=full&&!ensemble?pianoNotes(score,track):null;
   const xml=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const signatureWidth=f=>36+Math.abs(f)*8;
   const prepared=track.bars.map(b=>{
@@ -304,8 +332,8 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
       if(full)for(const hand of hands)staves.push(barNotation({notes:piano[b.index][hand]},f,transpose,clefs[hand]));
     }
     const needs=staves.map(data=>22+data.reduce((n,v)=>n+(v.val<1?14:20)+(v.sign!==null?8:0),0));
-    const slots=full?new Set(staves.flat().map(n=>beatKey(n.beat))).size:0;
-    const need=Math.max(W<460?85:120,...needs,full?22+14*slots:0);
+    const slots=full&&!activity?new Set(staves.flat().map(n=>beatKey(n.beat))).size:0;
+    const need=Math.max(W<460?85:120,...(activity?[needs[lanes.indexOf(guide)]]:needs),full&&!activity?22+14*slots:0);
     return {b,staves,need,f,clefs,keys,meter,pageBreak:!!(layout.usePrintBreaks&&source.pageBreak),systemBreak:!!(layout.usePrintBreaks&&source.systemBreak)};
   });
   const systems=[];let row=[],used=0;
@@ -321,11 +349,22 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
   let openEnding=null;
   const panels=systems.map((items,si)=>{
     let H=hasEndings?20:0;
-    const rows=lanes.map((_,i)=>{
+    const extents=lanes.map((lane,i)=>{
       const all=items.flatMap(m=>m.staves[i]).filter(n=>n.pitch!=null);
       const top=clamp(Math.max(i?28:40,...all.map(n=>n.coord-16)),i?28:40,225);
-      const Y=H+top;
-      H=Math.max(Y+(i?62:69),...all.map(n=>Y+64-n.coord))-(full&&!ensemble&&i<2?18:0);
+      const bottom=Math.max(i?62:69,...all.map(n=>64-n.coord));
+      return {top,bottom};
+    });
+    const guideExtent=extents[lanes.indexOf(guide)],otherExtent=extents.reduce((total,e,i)=>total+(lanes[i]===guide?0:e.top+e.bottom),0);
+    const height=Number.isFinite(layout.availableHeight)?layout.availableHeight:650;
+    // Only non-solo notation is scaled, uniformly in both dimensions.
+    const compactScale=clamp((height-H-guideExtent.top-guideExtent.bottom)/Math.max(1,otherExtent),.18,.68);
+    const factors=lanes.map(lane=>compact&&lane!==guide?compactScale:1);
+    const rows=lanes.map((lane,i)=>{
+      if(activity&&lane!==guide){const laneHeight=clamp((height-guideExtent.top-guideExtent.bottom)/(lanes.length-1),12,19),Y=H+laneHeight/2;H+=laneHeight;return Y;}
+      const {top,bottom}=extents[i],scale=factors[i];
+      const Y=H+top*scale;
+      H=Y+bottom*scale-(full&&!ensemble&&!compact&&!activity&&i<2?18:0);
       return Y;
     });
     const {clefs,keys,meter}=items[0],showMeter=si===0||systems[si-1][0].meter.join("/")!==meter.join("/");
@@ -352,25 +391,39 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
       const lead=begin?15:0,trail=finish?15:0;
       markEnding(markers?.left?.ending,x+1);
       out.push(`<g class="measure" data-measure="${b.index}" tabindex="0" role="button" aria-label="Measure ${number}${note?", annotated":""}"><rect class="measure-shade" x="${round(x+.5)}" y="6" width="${round(width-1)}" height="${H-12}" rx="4"/><text class="bar-number" x="${round(x+(j===0?2:7))}" y="${rows[0]-21}">${number}${note?" •":""}</text>`);
-      const positions=full||ensemble&&new Set(staves[0].map(n=>beatKey(n.beat))).size<staves[0].length?alignedPositions(staves,x,width-trail,pad+lead):null;
+      const positions=full||ensemble&&new Set(staves[0].map(n=>beatKey(n.beat))).size<staves[0].length?alignedPositions(activity?[staves[lanes.indexOf(guide)]]:staves,x,width-trail,pad+lead):null;
+      const activityX=activity?beatPosition(positions,b,j===0?(positions?.get(beatKey(b.start))??x+pad+lead+8):x,x+width):null;
       for(const [i,lane] of lanes.entries()){
         const Y=rows[i],staff={clef:clefs[lane],meter},data=staves[i],end=x+width;
         const chair=ensemble?.find(c=>c.id===lane),label=chair?.name??staffName[lane];
-        out.push(`<g class="${lane===guide?"solo-staff":"piano-staff"}" data-staff="${lane}" role="group" aria-label="${xml(label)}">`);
-        if(labeled&&j===0)out.push(`<text x="${round(inset-7)}" y="${Y+19}" class="staff-abbr">${xml(abbr[i])}</text>`);
-        for(let k=0;k<5;k++)out.push(line(x,Y+k*8,end,Y+k*8,'stroke="currentColor" stroke-opacity=".68" stroke-width=".75"'));
-        if(j===0)out.push(signatureMarkup(staff,keys[lane],x+1,Y,showMeter));
-        if(begin)out.push(repeatMark(x+pad,Y,"forward"));
-        if(finish)out.push(repeatMark(end,Y,"backward"));
-        out.push(paintBar(staff,b,data,x,width-trail,Y,pad+lead,positions,lane,lane===guide));
-        if(lane!=="right"&&!finish){
-          out.push(line(end,Y,end,Y+32,'stroke="currentColor" stroke-width="1"'));
-          if(b.index===track.bars.length-1)out.push(line(end-3,Y,end-3,Y+32,'stroke="currentColor" stroke-width="2.6"'));
+        const factor=factors[i],isActivity=activity&&lane!==guide;
+        out.push(`<g class="${isActivity?"activity-staff":lane===guide?"solo-staff":"piano-staff"}" data-staff="${lane}" data-staff-scale="${factor}" role="group" aria-label="${xml(label)}${isActivity?" activity":""}">`);
+        if(labeled&&j===0)out.push(`<text x="${round(inset-7)}" y="${round(Y+(isActivity?3:16*factor+3))}" class="staff-abbr">${xml(abbr[i])}</text>`);
+        if(isActivity){
+          for(const [a,z] of playingIntervals(data,b.start,b.end)){
+            const left=activityX(a),right=activityX(z);
+            out.push(line(left,Y,Math.max(left+1,right),Y,'class="activity-line" stroke-linecap="butt"'));
+          }
+          out.push("</g>");continue;
         }
-        out.push("</g>");
-        for(const n of data)if(n.pitch!=null)anchors[i].push({beat:n.beat,x:n.x,y:n.y,end:n.beat+n.duration,tied:n.tied,index:si,pitch:n.pitch,stemUp:n.stemUp,notation:n.notation});
+        // Work in full-size staff coordinates and transform the entire staff,
+        // rather than squeezing glyphs vertically or moving their time anchors.
+        const xx=x/factor,yy=Y/factor,ee=end/factor,ww=width/factor,pp=pad/factor,ll=lead/factor,tt=trail/factor;
+        const pos=factor===1||!positions?positions:new Map([...positions].map(([key,v])=>[key,v/factor]));
+        out.push(`<g transform="scale(${factor})">`);
+        for(let k=0;k<5;k++)out.push(line(xx,yy+k*8,ee,yy+k*8,'stroke="currentColor" stroke-opacity=".68" stroke-width=".75"'));
+        if(j===0)out.push(signatureMarkup(staff,keys[lane],xx+1,yy,showMeter));
+        if(begin)out.push(repeatMark(xx+pp,yy,"forward"));
+        if(finish)out.push(repeatMark(ee,yy,"backward"));
+        out.push(paintBar(staff,b,data,xx,ww-tt,yy,pp+ll,pos,lane,lane===guide));
+        if((lane!=="right"||compact)&&!finish){
+          out.push(line(ee,yy,ee,yy+32,'stroke="currentColor" stroke-width="1"'));
+          if(b.index===track.bars.length-1)out.push(line(ee-3,yy,ee-3,yy+32,'stroke="currentColor" stroke-width="2.6"'));
+        }
+        out.push("</g></g>");
+        for(const n of data)if(n.pitch!=null)anchors[i].push({beat:n.beat,x:n.x*factor,y:n.y*factor,end:n.beat+n.duration,tied:n.tied,index:si,pitch:n.pitch,stemUp:n.stemUp,notation:n.notation});
       }
-      if(full&&!ensemble){
+      if(full&&!ensemble&&!compact&&!activity){
         const y=rows[1],bottom=rows[2]+32,mid=(y+bottom)/2,end=x+width;
         out.push(line(end,y,end,bottom,'stroke="currentColor" stroke-width="1"'));
         if(b.index===track.bars.length-1&&!finish)out.push(line(end-3,y,end-3,bottom,'stroke="currentColor" stroke-width="2.6"'));
@@ -382,25 +435,26 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
     });
     if(endingFragment)endings.push({...endingFragment,x2:x-1});
     out.push(...endings.filter(e=>e.x2>e.x1).map(e=>endingMarkup(e,10)));
-    return {H,out,rows,right:x,firstMeasure:items[0].b.index,pageBreak:items[0].pageBreak,extra:[]};
+    return {H,out,rows,factors,right:x,firstMeasure:items[0].b.index,pageBreak:items[0].pageBreak,extra:[]};
   });
-  const arc=(x1,x2,y)=>`<path d="M${round(x1)} ${round(y)} Q${round((x1+x2)/2)} ${round(y+9)} ${round(x2)} ${round(y)} Q${round((x1+x2)/2)} ${round(y+12)} ${round(x1)} ${round(y)}" fill="currentColor" pointer-events="none"/>`;
+  const arc=(x1,x2,y,f=1)=>`<path d="M${round(x1)} ${round(y)} Q${round((x1+x2)/2)} ${round(y+9*f)} ${round(x2)} ${round(y)} Q${round((x1+x2)/2)} ${round(y+12*f)} ${round(x1)} ${round(y)}" fill="currentColor" pointer-events="none"/>`;
   for(const [lane,staff] of anchors.entries()){
     const previous=new Map(),slurs=new Map();
     const connect=(a,b,below)=>{
       const sign=below?1:-1;
-      const offset=n=>sign*(n.stemUp===undefined?6:(n.stemUp===below?6:10));
+      const offset=n=>sign*(n.stemUp===undefined?6:(n.stemUp===below?6:10))*panels[n.index].factors[lane];
       for(let i=a.index;i<=b.index;i++){
-        const p=panels[i],level=p.rows[lane]+(below?42:-8);
+        const p=panels[i],factor=p.factors[lane],level=p.rows[lane]+(below?42:-8)*factor;
         p.extra.push(slurMarkup(i===a.index?a.x+2:inset+2,i===a.index?a.y+offset(a):level,
-          i===b.index?b.x-2:p.right-3,i===b.index?b.y+offset(b):level,below));
+          i===b.index?b.x-2:p.right-3,i===b.index?b.y+offset(b):level,below,factor));
       }
     };
     for(const a of staff){
       const prior=previous.get(a.pitch);
       if(a.tied&&prior&&Math.abs(prior.end-a.beat)<.002){
-        if(a.index===prior.index)panels[a.index].extra.push(arc(prior.x+3,a.x-3,a.y+6));
-        else {panels[prior.index].extra.push(arc(prior.x+3,panels[prior.index].right-2,prior.y+6));panels[a.index].extra.push(arc(Math.max(inset,a.x-19),a.x-3,a.y+6));}
+        const f=panels[a.index].factors[lane],pf=panels[prior.index].factors[lane];
+        if(a.index===prior.index)panels[a.index].extra.push(arc(prior.x+3*f,a.x-3*f,a.y+6*f,f));
+        else {panels[prior.index].extra.push(arc(prior.x+3*pf,panels[prior.index].right-2,prior.y+6*pf,pf));panels[a.index].extra.push(arc(Math.max(inset,a.x-19*f),a.x-3*f,a.y+6*f,f));}
       }
       previous.set(a.pitch,a);
       const marks=[...(a.notation?.slurs??[])].sort((l,r)=>Number(l.type==="start")-Number(r.type==="start"));
@@ -413,5 +467,5 @@ export function engrave(score,track,transpose,actualWidth,annotations={},view="s
       }
     }
   }
-  return panels.map(p=>`<svg class="staff-system" data-system-start="${p.firstMeasure}"${p.pageBreak?' data-page-break="true"':""} viewBox="0 0 ${W} ${p.H}" aria-label="${full?(ensemble?"Chamber score system":"Solo and piano system"):(ensemble?"Your part":"Solo staff")}" preserveAspectRatio="xMinYMin meet">${p.out.join("")}${p.extra.join("")}</svg>`).join("");
+  return panels.map(p=>`<svg class="staff-system" data-system-start="${p.firstMeasure}"${p.pageBreak?' data-page-break="true"':""} viewBox="0 0 ${W} ${p.H}" aria-label="${activity?"Solo and instrument activity":compact?"Compact full score":full?(ensemble?"Chamber score system":"Solo and piano system"):(ensemble?"Your part":"Solo staff")}" preserveAspectRatio="xMinYMin meet">${p.out.join("")}${p.extra.join("")}</svg>`).join("");
 }

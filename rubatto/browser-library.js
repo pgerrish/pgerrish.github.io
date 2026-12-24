@@ -32,10 +32,25 @@ async function transaction(stores,mode,work){
     throw error;
   });
 }
+// Public repertoire is explicit and immutable; never export personal IndexedDB entries.
+const packId=/^pack-[a-z0-9][a-z0-9-]{0,79}$/;
+async function bundledRows(){
+  const response=await fetch("./assets/ensembles/manifest.json",{cache:"no-store"});
+  if(!response.ok)throw Error("Bundled repertoire unavailable.");
+  const rows=await response.json();
+  if(!Array.isArray(rows)||rows.some(r=>!packId.test(r.id)||typeof r.title!=="string"||
+    typeof r.instrument!=="string"||typeof r.scoreName!=="string"||
+    !Number.isFinite(r.duration)||r.duration<=0||!Number.isInteger(r.bars)||r.bars<=0))
+    throw Error("Invalid bundled repertoire.");
+  return rows.map(r=>({...r,bundled:true}));
+}
 export async function browserLibrary(action,data={}){
   if(action==="list"){
-    const rows=await transaction(["entries"],"readonly",tx=>tx.objectStore("entries").getAll());
-    return rows.sort((a,b)=>b.created-a.created);
+    const [rows,bundled]=await Promise.all([
+      transaction(["entries"],"readonly",tx=>tx.objectStore("entries").getAll()).catch(()=>[]),
+      bundledRows()
+    ]);
+    return [...bundled,...rows.sort((a,b)=>b.created-a.created)];
   }
   if(action==="save"){
     if(!(data.file instanceof Blob)||!data.file.size||!(data.score instanceof Blob))throw Error("Finish processing the MP3 before saving.");
@@ -49,6 +64,12 @@ export async function browserLibrary(action,data={}){
     const row={id,title,instrument,scoreName:score.name,duration:sync.duration,bars:sync.bars.length,created:Date.now(),size:file.size};
     await transaction(["entries","files"],"readwrite",tx=>{tx.objectStore("entries").add(row);tx.objectStore("files").add(file,id)});
     return row;
+  }
+  if(packId.test(data.id)){
+    if(action!=="open"||!(await bundledRows()).some(row=>row.id===data.id))throw missing();
+    const response=await fetch("./assets/ensembles/"+data.id.slice(5)+".rubatto");
+    if(!response.ok)throw missing();
+    return openRehearsal(await response.blob());
   }
   if(!/^[a-f0-9-]{36}$/.test(data.id))throw missing();
   if(action==="open"){

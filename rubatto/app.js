@@ -2,7 +2,7 @@ import {pairedTimeline} from "./paired-score.js";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
-import {libraryRequest,pairCard} from "./orchestra-library.js";
+import {libraryRequest,pairCard} from "./orchestra-library.js?v=scoreviews-2";
 import {shortTitle,cardArt} from "./card-art.js";
 import {createOrchestra} from "./orchestra.js";
 import {scores as factoryScores} from "./scores.js";
@@ -24,13 +24,13 @@ import {instruments,laneInstrument,soloInstrumentFor} from "./instruments.js";
 import {chaosPercent,heartbeatPercent,maxChaosPercent} from "./tempo-variation.js";
 import {defaultSensitivity,normalizeSensitivity} from "./follower.js";
 import {PracticeMemory,minNotes,maxPasses} from "./practice-memory.js";
-import {engrave} from "./notation.js";
+import {engrave} from "./notation.js?v=scoreviews-2";
 import {icon,logo} from "./icons.js";
 import {read,write,saveTake,listTakes,removeTake} from "./storage.js";
 import {noteHighlightPicker,initializeNoteHighlight,bindNoteHighlight} from "./note-highlight.js";
 import {createDialogs,escapeHtml as esc,taps} from "./dialogs.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const starter=await loadStarterLibrary(factoryScores);
+const starter=await loadStarterLibrary(document.querySelector('meta[name="rubatto-web"]')?[]:factoryScores);
 const scores=starter.pieces,builtInIds=new Set(scores.map(s=>s.id));
 const hidden=new Set(read("hidden-built-ins",[]).filter(id=>builtInIds.has(id)));
 const visible=s=>s&&!hidden.has(s.id);
@@ -185,7 +185,7 @@ function preferences(s){
   const source=s.paired&&p.source==="synth"&&s.chamber.some(c=>c.part!==s.removedPart)?"synth":"recording";
   const mode=p.mode==="conduct"?"conduct":p.mode==="follow"?"follow":s.paired&&!(source==="synth"&&p.mode==="listen")?"steady":"listen";
   const tempo=s.paired?clamp(Number(p.tempo)||s.bpm,s.bpm*.5,s.bpm*1.5):clamp(Math.round(Number(p.tempo)||s.bpm),25,240);
-  return {source,mode,tempo,group:[1,1.5,2,3].includes(p.group)?p.group:1,chair,chairSounds,recordedPhrasing:p.recordedPhrasing??null,algorithm,sensitivity,transpose:clamp(Math.round(Number(p.transpose)||0),-12,12),scoreView:p.scoreView==="full"||s.chamber&&!s.paired&&p.scoreView!=="solo"?"full":"solo",click:!!p.click,mutePiano:p.mutePiano===true,waitForNote:p.waitForNote===true,loop:!!p.loop,
+  return {source,mode,tempo,group:[1,1.5,2,3].includes(p.group)?p.group:1,chair,chairSounds,recordedPhrasing:p.recordedPhrasing??null,algorithm,sensitivity,transpose:clamp(Math.round(Number(p.transpose)||0),-12,12),scoreView:["solo","full","compact","activity"].includes(p.scoreView)?p.scoreView:s.chamber&&!s.paired?"full":"solo",click:!!p.click,mutePiano:p.mutePiano===true,waitForNote:p.waitForNote===true,loop:!!p.loop,
     soloInstrument:laneInstrument(p,"guide",soloInstrumentFor(s.instrument)),accompanimentInstrument:laneInstrument(p,"piano"),
     tempoVariationMode:p.tempoVariationMode==="heartbeat"?"heartbeat":"chaos",tempoChaos:chaosPercent(p.tempoChaos),
     from,to:clamp(Number(p.to)||Math.min(4,n),from,n),position:restorePlaybackPosition(tracks.get(s.id),p.position,p.playbackOrderVersion),annotations:p.annotations&&typeof p.annotations==="object"?p.annotations:{}};
@@ -337,7 +337,7 @@ function cards(){
         <div class="card-meta">${icon("note",14)} ${labelInstrument(s)} <span class="card-time" aria-label="Playback duration">${icon("clock",13)} ${durationText(duration)}</span>${remove}</div>
       </div></article>`;
   }).join("")||
-    (!saved.size&&page==="saved"?empty("bookmark","Keep a score close","Use the bookmark on any score to save it here.",'<a class="btn" href="#library">Browse music library</a>'):empty("search","No matching scores","Try another title, composer, or instrument.",'<button class="btn" data-act="clear">Clear filters</button>'));
+    (!saved.size&&page==="saved"?empty("bookmark","Keep a score close","Use the bookmark on any score to save it here.",'<a class="btn" href="#library">Browse music library</a>'):!query&&!instrument&&page==="library"?empty("book","Your repertoire is empty","Import a score and recording or open a saved rehearsal.",'<a class="btn" href="#orchestra">Open Ensemble OR</a>'):empty("search","No matching scores","Try another title, composer, or instrument.",'<button class="btn" data-act="clear">Clear filters</button>'));
 }
 function mark(id){
   if(!byId.has(id)&&!pairs.some(s=>s.id===id)&&!(score?.pairId&&score.id===id))return;if(saved.has(id))saved.delete(id);else saved.add(id);const durable=write("saved",[...saved]);sidebar();
@@ -367,7 +367,7 @@ function reader(){
       <span id="memory-status" role="status" hidden></span><button class="text-btn" data-act="practice-memory" hidden>${icon("info",14)} Practice memory</button>
     </div>
     ${warning?`<p class="repeat-warning" role="status">${esc(warning)}</p>`:""}
-    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels"><div class="segment score-views" role="group" aria-label="Score display"><button type="button" data-act="solo-score">${s.paired?"Solo part":s.chamber?"My part only":"Solo part"}</button><button type="button" data-act="full-score">${s.chamber?"Full score":"Solo + piano"}</button></div>${noteHighlightPicker}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
+    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels"><div class="segment score-views" role="group" aria-label="Score display"><button type="button" data-act="solo-score">${s.paired?"Solo part":s.chamber?"My part only":"Solo part"}</button><button type="button" data-act="full-score">${s.chamber?"Full score":"Solo + piano"}</button><button type="button" data-act="compact-score" title="Full score with smaller accompaniment notation">Compact</button><button type="button" data-act="activity-score" title="Full-sized solo with light-blue bars showing when the other parts play">Activity lines</button></div>${noteHighlightPicker}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
     <div class="transport" role="region" aria-label="Playback controls"><div class="transport-row"><div class="transport-main"><button class="icon-btn" data-act="restart" aria-label="Return to start" title="Return to start">${icon("start",16)}</button><button class="btn primary play-btn" data-act="play" id="play"></button><button class="btn record" data-act="record" id="record"></button><div class="readout"><strong id="bar"></strong><small id="time"></small></div></div><div class="transport-more"><div class="tempo-box"><button data-act="slower" aria-label="Decrease tempo">${icon("minus",13)}</button><button data-act="tempo" id="tempo-btn" title="Set tempo"></button><button data-act="faster" aria-label="Increase tempo">${icon("plus",13)}</button></div><button class="btn" data-act="loop" id="loop-btn">${icon("loop",15)} Loop</button><button class="icon-btn" data-act="click" id="click-btn" aria-label="Metronome click" title="Metronome click">${icon("metronome",16)}</button></div></div>
     <div class="feedback" id="feedback" hidden>
       <div class="sensitivity-control"><div class="sensitivity-label"><label for="tempo-sensitivity">Tempo sensitivity</label><output id="sensitivity-value" for="tempo-sensitivity"></output></div>
@@ -504,15 +504,15 @@ function setFocus(on){
 }
 function draw(force=false){
   const el=$("#staves");if(!el||!score)return;
-  const w=Math.floor(el.clientWidth),focus=inFocus(),height=focus?Math.floor(el.clientHeight):0;
+  const w=Math.floor(el.clientWidth),focus=inFocus(),height=focus?Math.floor(el.clientHeight):prefs.scoreView==="compact"?Math.max(180,innerHeight-190):0;
   if(w<15||focus&&height<15||(!force&&Math.abs(w-width)<3&&Math.abs(focusHeight-height)<3))return;
   width=w;focusHeight=height;shownPage=-1;focusPages=[];
-  el.innerHTML=engrave(score,player.track,prefs.transpose,w,prefs.annotations,prefs.scoreView,{usePrintBreaks:focus});
+  el.innerHTML=engrave(score,player.track,prefs.transpose,w,prefs.annotations,prefs.scoreView,{usePrintBreaks:focus,availableHeight:height||Math.max(180,innerHeight-190)});
   if(focus)paginate(el,height);
   activeBar=-1;activeNote=null;lastTime=-1;onFrame(player.position||0);
 }
 function scoreViewControls(){
-  for(const mode of ["solo","full"]){
+  for(const mode of ["solo","full","compact","activity"]){
     const button=$(`[data-act="${mode}-score"]`),selected=prefs.scoreView===mode;
     button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",selected);
   }
@@ -804,7 +804,7 @@ function action(key,el){
       if(!inFocus())$(".measure.current")?.scrollIntoView({block:"nearest",behavior:"instant"});
       break;
     case "listen":case "conduct":case "steady":case "follow":if(prefs.mode!==key){stop();prefs.mode=key;persist();controls();}break;
-    case "solo-score":case "full-score":setScoreView(key==="full-score"?"full":"solo");break;
+    case "solo-score":case "full-score":case "compact-score":case "activity-score":setScoreView(key.replace("-score",""));break;
     case "theme":setTheme(!darkTheme);write("color-theme",darkTheme?"dark":"light");break;
     case "fullscreen":void toggleFullscreen();break;
     case "focus":setFocus(!inFocus());break;
@@ -843,8 +843,8 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("play",e=>{if(e.target.tagName==="AUDIO")for(const a of $$("audio"))if(a!==e.target)a.pause();},true);
 window.addEventListener("storage",e=>{if(e.key?.startsWith("rubatto.pages.neural.v1."))updateMemoryStatus();});
-window.addEventListener("resize",()=>{if(inFocus())draw();});
-window.visualViewport?.addEventListener("resize",()=>{if(inFocus())draw();});
+window.addEventListener("resize",()=>{if(inFocus()||prefs?.scoreView==="compact")draw();});
+window.visualViewport?.addEventListener("resize",()=>{if(inFocus()||prefs?.scoreView==="compact")draw();});
 window.addEventListener("hashchange",route);window.addEventListener("pagehide",()=>{stop();phone.disconnect();dialogs.close();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){orchestra.pause();if(player.running||player.armed||busy)stop();if($("#dialog").open)dialogs.close();}});
 for(const piece of scores)if(starter.custom.has(piece.id))supplyCover(piece,tracks.get(piece.id));

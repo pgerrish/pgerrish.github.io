@@ -413,3 +413,9 @@ body.focus-mode{overflow:hidden;background:var(--paper)}
 .score-card h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cover img.generated-cover{object-fit:cover;mix-blend-mode:normal}
 .staff-abbr{font:600 10px var(--sans);fill:currentColor;text-anchor:end}
+
+/* Keep each instrument's activity line separate; silence has no bar. */
+.activity-line{stroke:#80c7ed;stroke-width:7}
+[data-theme="dark"] .activity-line{stroke:#87cbed}
+.activity-staff{color:var(--piano-ink)}
+.score-views{flex-wrap:wrap}
