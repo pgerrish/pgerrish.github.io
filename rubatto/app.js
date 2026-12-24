@@ -4,7 +4,7 @@ import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js";
-import {createOrchestra} from "./orchestra.js";
+import {createOrchestra} from "./orchestra.js?v=repertoire-5";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";

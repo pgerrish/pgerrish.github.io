@@ -1,4 +1,4 @@
-import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js";
+import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js?v=repertoire-4";
 import {clamp,durationText,pitchName} from "./music.js";
 import {Conductor,floorAt} from "./conductor.js";
 import {EnsemblePlayer,prepareEnsemble} from "./ensemble-playback.js";
