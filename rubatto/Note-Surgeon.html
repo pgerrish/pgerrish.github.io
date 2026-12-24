@@ -3086,6 +3086,7 @@ if(studioOrigin)editorLibrary=(()=>{
     $('libraryTitle').disabled=!!pending||!!busy;
     $('saveLibrary').disabled=!!busy||!!pending||!matched||(!ready()&&$('make').disabled)||!!stored;
     $('fetchLibrary').disabled=!!busy||!!pending;
+    updateEditButtons();
     if(!pending&&!current&&!stored){
       if(!matched)message('');
       else if(busy)message(saveAfterRender?'Preparing your library entry…':'');
@@ -3176,6 +3177,31 @@ if(studioOrigin)editorLibrary=(()=>{
   modal.onclose=()=>{if(pending&&pending.action!=='save'){pending=null;refresh()}};
   search.oninput=()=>{if(!pending)draw()};
   $('libraryPlay').onclick=()=>{if(current){pause();post({...current,type:'rubatto-track-v1'})}};
+  // Saved and freshly processed rehearsals use the same parent-side tools.
+  // Only the existing aligned files are passed; no original MP3 is needed.
+  function editButtons(anchor,entry,isReady){
+    const buttons=['Remaster','Edit score'].map((label,i)=>{
+      const b=document.createElement('button');b.type='button';b.className='outline';b.textContent=label;
+      b.onclick=()=>{
+        const e=entry();if(!e||!isReady())return;
+        stop();pause();
+        post({...e,type:'rubatto-edit-v1',edit:i?'score':'remaster'});
+      };
+      return b;
+    });
+    anchor.after(...buttons);
+    return buttons;
+  }
+  const savedEditButtons=editButtons($('libraryPlay'),()=>current,()=>!!current&&!busy&&!pending);
+  const freshEditButtons=editButtons($('sendOrchestra'),()=>ready()?{
+    file:rendered.file,score:scoreFile,kind:$('scoreKind').value,part:Number($('part').value),
+    title:$('libraryTitle').value.trim()||audioFile.name.replace(/\.mp3$/i,''),instrument:score.names[Number($('part').value)],sync:rendered.sync
+  }:null,()=>ready()&&!busy&&!pending);
+  function updateEditButtons(){
+    savedEditButtons.forEach(b=>{b.disabled=!current||!!busy||!!pending});
+    freshEditButtons.forEach(b=>{b.hidden=!ready();b.disabled=!!busy||!!pending});
+  }
+
   window.addEventListener('message',async event=>{
     if(event.source!==window.parent||event.origin!==studioOrigin)return;
     const data=event.data,ticket=pending;

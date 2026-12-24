@@ -67,7 +67,7 @@ const panel=`
   </div>
 </section>`;
 
-export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPair}){
+export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPair,onEdit}){
   const url=document.querySelector('meta[name="rubatto-tool"]')?.content;
   const tool=url?new URL(url,document.baseURI):null;
   const recording=new Audio();
@@ -176,6 +176,17 @@ export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPai
     }
     if(!visible||!preparing)return;
     if(data?.type==="rubatto-library"){void answerLibraryRequest(data,post);return}
+    if(data?.type==="rubatto-edit-v1"&&onEdit&&["remaster","score"].includes(data.edit)){
+      try{
+        if(!(data.file instanceof Blob)||!data.file.size||!(data.score instanceof Blob))throw Error("Choose a prepared score and accompaniment.");
+        if(!["solo","piano","full"].includes(data.kind)||!Number.isInteger(data.part)||data.part<0)throw Error("Invalid saved part.");
+        pause();silenceEditor();report();
+        const entry={score:await asMXL(data.score),kind:data.kind,part:data.part,title:String(data.title||"Rehearsal"),
+          instrument:String(data.instrument||"Solo"),file:data.file,sync:checkMap(data.sync)};
+        if(visible&&preparing)await onEdit(entry,data.edit);
+      }catch(e){if(visible)report(e.message)}
+      return;
+    }
     if(data?.type!=="rubatto-track-v1"||!(data.file instanceof Blob)||!data.file.size)return;
     try{
       cancelRead();

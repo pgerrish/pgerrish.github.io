@@ -1,11 +1,12 @@
 // Stable custom abstract cover per library item; no uploads or external image service.
 export function shortTitle(title){
   const clean=String(title||"Imported score").replace(/\.(?:mxl|musicxml|xml|mp3|pdf)$/i,"").replace(/_/g," ").replace(/\s+/g," ").trim();
-  const words=clean.split(" ");
   if(clean.length<=48)return clean;
-  let text=words[0].slice(0,45);
-  for(const w of words.slice(1)){if(text.length+w.length+1>45)break;text+=" "+w}
-  return text+"…";
+  const suffix=clean.match(/ · (?:Remastered|Edited score)$/)?.[0]||"";
+  const base=suffix?clean.slice(0,-suffix.length):clean, limit=45-suffix.length;
+  const words=base.split(" ");let text=words[0].slice(0,limit);
+  for(const w of words.slice(1)){if(text.length+w.length+1>limit)break;text+=" "+w}
+  return text+"…"+suffix;
 }
 export function cardArt(id){
   let hash=2166136261;

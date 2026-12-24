@@ -3,8 +3,8 @@ import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
-import {shortTitle,cardArt} from "./card-art.js";
-import {createOrchestra} from "./orchestra.js?v=repertoire-5";
+import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
+import {createOrchestra} from "./orchestra.js?v=edit-1";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -110,7 +110,7 @@ const motionRehearsal=new MotionRehearsal(gestures,()=>phone.phase==="streaming"
   (player.inputSource==="mac"||phoneMic.ready(performance.now()))&&
   !!(phone.samples.sensors.gyro.latest||phone.samples.sensors.accel.latest));
 const orchestra=createOrchestra({
-  sound,onSaved:loadPairs,onPair:openPairedScore,source:()=>player.inputSource,phoneReady:()=>phoneMic.ready(performance.now()),
+  sound,onSaved:loadPairs,onPair:openPairedScore,onEdit:editPairedRehearsal,source:()=>player.inputSource,phoneReady:()=>phoneMic.ready(performance.now()),
   connected:()=>phone.phase==="streaming"
 });
 const phone=new PhoneMotion({bluetooth:navigator.bluetooth,secure:window.isSecureContext,
@@ -244,6 +244,29 @@ async function openPairedScore(entry,libraryId,signal){
   reader();refreshPhone();window.scrollTo(0,0);
   if(player.currentBar()>0)$(".measure.current")?.scrollIntoView({block:"center",behavior:"instant"});
 }
+// Editing never overwrites the source (including bundled repertoire).
+let openingRehearsalEditor=false;
+async function editPairedRehearsal(entry,kind){
+  if(openingRehearsalEditor||document.querySelector("dialog[open]"))return;
+  openingRehearsalEditor=true;
+  stop();const routeWhenOpened=routeId;
+  const onSave=async updated=>{
+    if(!(updated?.file instanceof Blob)||!(updated?.score instanceof Blob))throw Error("The rehearsal is incomplete.");
+    const suffix=kind==="remaster"?" · Remastered":" · Edited score";
+    const title=String(entry.title||"Rehearsal").replace(/ · (Remastered|Edited score)$/,"").slice(0,460)+suffix;
+    const row=await libraryRequest("save",{...updated,title});
+    if(routeWhenOpened===routeId)setTimeout(()=>{if(routeWhenOpened===routeId){go("#orchestra/"+row.id);notify("Saved a new rehearsal. Original kept.")}},0);
+    else notify("Saved a new rehearsal. Original kept.");
+    return row;
+  };
+  try{if(kind==="remaster"){
+    const {openRemaster}=await import("./rehearsal-remaster.js?v=edit-1");
+    if(routeId===routeWhenOpened)await openRemaster({entry,onSave});
+  }else{
+    const {openScoreEditor}=await import("./rehearsal-score-editor.js?v=edit-1");
+    if(routeId===routeWhenOpened)await openScoreEditor({entry,onSave});
+  }}finally{openingRehearsalEditor=false}
+}
 function selectSource(source){
   if(!rehearsal||source===prefs.source)return;
   stop();
@@ -345,7 +368,7 @@ function mark(id){
 }
 function reader(){
   const s=score,warning=tracks.get(s.id).repeatWarning;
-  main.innerHTML=`<div class="reader${s.chamber?" chamber-reader":""}${s.paired?" paired-reader":""}"><div class="page-head"><div><h1 title="${esc(s.title)}">${esc(s.title)}</h1><p>${s.composer?esc(s.composer)+' <span class="dot">·</span> ':""}${labelInstrument(s)}</p></div><div class="reader-actions"><label class="score-views" for="score-view"><span>Score view</span><select id="score-view" aria-label="Score view"><option value="solo">Solo part only</option><option value="full">Full score</option><option value="compact">Compact full score</option><option value="activity">Solo + blue activity lines</option></select></label>${s.paired?'<button type="button" class="btn" data-act="pair-files">Rehearsal files</button>':""}<button type="button" class="btn" data-act="import-recording">Import recording</button><button class="btn" id="save-reader" ${s.paired&&!s.pairId?"hidden":""} data-act="save" data-id="${s.id}"></button><button class="icon-btn" data-act="focus" aria-label="Toggle page-by-page Focus mode" title="Focus mode" aria-pressed="false">${icon("book",17)}<span class="focus-label">Focus</span></button></div></div>
+  main.innerHTML=`<div class="reader${s.chamber?" chamber-reader":""}${s.paired?" paired-reader":""}"><div class="page-head"><div><h1 title="${esc(s.title)}">${esc(s.title)}</h1><p>${s.composer?esc(s.composer)+' <span class="dot">·</span> ':""}${labelInstrument(s)}</p></div><div class="reader-actions"><label class="score-views" for="score-view"><span>Score view</span><select id="score-view" aria-label="Score view"><option value="solo">Solo part only</option><option value="full">Full score</option><option value="compact">Compact full score</option><option value="activity">Solo + blue activity lines</option></select></label>${s.paired?'<button type="button" class="btn" data-act="pair-files">Rehearsal files</button><button type="button" class="btn" data-act="remaster-pair">Remaster</button><button type="button" class="btn" data-act="edit-pair-score">Edit score</button>':""}<button type="button" class="btn" data-act="import-recording">Import recording</button><button class="btn" id="save-reader" ${s.paired&&!s.pairId?"hidden":""} data-act="save" data-id="${s.id}"></button><button class="icon-btn" data-act="focus" aria-label="Toggle page-by-page Focus mode" title="Focus mode" aria-pressed="false">${icon("book",17)}<span class="focus-label">Focus</span></button></div></div>
     <nav id="focus-toolbar" aria-label="Focus controls" hidden>
       <div id="focus-view-tools" class="focus-group"></div><div class="focus-main-tools">
         <div id="focus-mode-tools" class="focus-group"></div><div id="focus-score-tools" class="focus-group"></div>
@@ -815,6 +838,8 @@ function action(key,el){
     case "exit-focus":setFocus(false);break;
     case "slower":setTempo(prefs.tempo-(score.paired?score.bpm*.01:2));break;case "faster":setTempo(prefs.tempo+(score.paired?score.bpm*.01:2));break;case "tempo":tempoModal();break;
     case "choose-recording-score":chooseRecordingScore();break;
+    case "remaster-pair":case "edit-pair-score":
+      if(rehearsal)void editPairedRehearsal(rehearsal.entry,key==="remaster-pair"?"remaster":"score").catch(e=>notify(e.message));break;
     case "pair-files":
       rehearsalFiles(dialogs,rehearsal.entry,file=>{go("#orchestra");orchestra.open(file)},()=>go("#orchestra/prepare"));break;
     case "import-recording":importRecordingForScore();break;
@@ -831,6 +856,7 @@ document.addEventListener("keydown",e=>{
   // Let the browser handle Escape in full screen; don't also leave Focus.
   if(e.key==="Escape"&&document.fullscreenElement)return;
   if($("#phone-dialog").open)return;
+  if(document.querySelector('dialog[open]:not(#dialog):not(#phone-dialog)'))return;
   const followPanel=$("#focus-follow-panel");
   if(e.key==="Escape"&&typeof followPanel?.hidePopover==="function"&&followPanel.matches(":popover-open")){
     e.preventDefault();followPanel.hidePopover();return;
