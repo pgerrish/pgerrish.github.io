@@ -1,0 +1,49 @@
+Cadenza optional instrument recordings
+======================================
+
+Violin: bow-sustained solo violin, soft vibrato layer, from Versilian Studios
+Chamber Orchestra 2: Community Edition by Versilian Studios / Sam Gossner.
+Original collection: https://vis.versilstudios.com/vsco-community.html
+Source: https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Violin/Arco%20Vib
+License: CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+
+Lyrical piano: Salamander Grand Piano v3 by Alexander Holm, medium-soft v5
+layer. Original collection: https://archive.org/details/SalamanderGrandPianoV3
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404/Samples
+License: Creative Commons Attribution 3.0 Unported:
+https://creativecommons.org/licenses/by/3.0/
+
+Both collections: selected pitch anchors; trimmed initial quiet recording
+lead, level matched individual notes, applied a short endpoint fade, and
+encoded MP3 for fast browser loading. Seven outlying anchors were pitch-
+corrected; A7 and C8 piano samples also have subharmonic rumble removed.
+Violin is mono; piano retains stereo.
+No original SFZ mapping code redistributed. Existing Percussive piano is
+unchanged and has separate license notices.
+
+Viola: solo bowed recordings of Manuel Tabora playing an Anton Krutz viola,
+by Lawrence Fritts and the University of Iowa Electronic Music Studios.
+Individual arco recordings (2012):
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISViola2012.html
+Usage terms, including applications: https://theremin.music.uiowa.edu/mis.html
+
+Cello: bowed mf sustain, Karoryfer Samples and Bigcat Instruments,
+Karoryfer x bigcat Cello. License: CC0 1.0 Universal.
+https://github.com/sfzinstruments/karoryfer-bigcat.cello/tree/6fd75fbfc1dbb3109bf26220ba1adea46188a18b
+
+Oboe and clarinet: solo sustains from Versilian Studios Chamber Orchestra 2
+Community Edition, CC0 1.0 Universal.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds
+The upper A-flat on oboe and A on clarinet are from the University of Iowa
+Musical Instrument Samples (same permission as the viola):
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISOboe2012.html
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISBbClarinet2012.html
+
+Harpsichord: French harpsichord, normal sustain, from the Versilian Community
+Sample Library. License: CC0 1.0 Universal.
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French
+
+Cadenza selected pitch anchors, checked actual concert pitch, trimmed recording
+lead, adjusted levels and tuning, and encoded MP3. The four solo instruments
+are mono; the harpsichord is stereo. See ensemble-sample-manifest.json for
+per-file source URLs, pitch adjustments and hashes. No SFZ mappings bundled.

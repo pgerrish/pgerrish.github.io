@@ -1,0 +1,650 @@
+[
+  {
+    "instrument": "cello",
+    "midi": 36,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C1_mf_d.wav",
+    "seconds": 5.137,
+    "correctionCents": -5.0,
+    "sha256": "cde5a2aff6584ba14631869d06431c9ddedb6aed4bfe2e28a2befa5c028b38c2"
+  },
+  {
+    "instrument": "cello",
+    "midi": 39,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb1_mf_d.wav",
+    "seconds": 4.985,
+    "correctionCents": 1.8,
+    "sha256": "6894405c919fc4937ecd6c571e1abac712e9782f361750ed331201efd10b451f"
+  },
+  {
+    "instrument": "cello",
+    "midi": 42,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb1_mf_d.wav",
+    "seconds": 5.227,
+    "correctionCents": 4.8,
+    "sha256": "4696f5df09113f578baee7697a5ebab26f4d62399a2d7badbf35befa4a5ba583"
+  },
+  {
+    "instrument": "cello",
+    "midi": 45,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A1_mf_d.wav",
+    "seconds": 4.239,
+    "correctionCents": -0.5,
+    "sha256": "cb7fd703bcf601e79193484474b84d74304f72a94669ca8c64f6f8534b0b8d22"
+  },
+  {
+    "instrument": "cello",
+    "midi": 48,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C2_mf_d.wav",
+    "seconds": 4.216,
+    "correctionCents": 3.1,
+    "sha256": "ac1e271dab9ca83476b60bed577bd657c617a885ddae5ba976d3c046d167ec65"
+  },
+  {
+    "instrument": "cello",
+    "midi": 51,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb2_mf_d.wav",
+    "seconds": 3.989,
+    "correctionCents": -2.9,
+    "sha256": "31960151eb32a918a304f2d54257ffd79f1f167b0d3e5e86bd9196311569238d"
+  },
+  {
+    "instrument": "cello",
+    "midi": 54,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb2_mf_d.wav",
+    "seconds": 4.209,
+    "correctionCents": -2.9,
+    "sha256": "89e2d9b59dc4628bb41a358b2fac034758b2599a1a5d0e88579a8fec07a0e85f"
+  },
+  {
+    "instrument": "cello",
+    "midi": 57,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A2_mf_d.wav",
+    "seconds": 4.387,
+    "correctionCents": -1.5,
+    "sha256": "e189494b76f4134360c6d6f9054ae007befebe1ed44d38b40769aee41b2619d2"
+  },
+  {
+    "instrument": "cello",
+    "midi": 60,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C3_mf_d.wav",
+    "seconds": 4.5,
+    "correctionCents": 2.4,
+    "sha256": "f50407ad6a19b38c130bbc0243bfc5325f4604c021874b55cd0d2d740c69b1e5"
+  },
+  {
+    "instrument": "cello",
+    "midi": 63,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb3_mf_d.wav",
+    "seconds": 4.366,
+    "correctionCents": -1.3,
+    "sha256": "901777413a8ee353aa5dad91066e3fbe21fe58afa4dd0bc4987791e04623c33b"
+  },
+  {
+    "instrument": "cello",
+    "midi": 66,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb3_mf_d.wav",
+    "seconds": 4.696,
+    "correctionCents": -0.3,
+    "sha256": "5e6f2dd2eaa73335b7045ae7cbfc38d7c9ba5070afc19592f228231b685792e9"
+  },
+  {
+    "instrument": "cello",
+    "midi": 69,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A3_mf_d.wav",
+    "seconds": 3.821,
+    "correctionCents": -1.5,
+    "sha256": "4b8d9f59ad09620c2a53db311d0a24b6c4bc60720f8a9804675f5fc7e8c717e8"
+  },
+  {
+    "instrument": "cello",
+    "midi": 72,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C4_mf_d.wav",
+    "seconds": 4.328,
+    "correctionCents": -0.3,
+    "sha256": "e1297f871b4f5b906011d372c801ee4c37583bba888f8d8dc3cc44a153564ebe"
+  },
+  {
+    "instrument": "cello",
+    "midi": 75,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb4_mf_d.wav",
+    "seconds": 3.99,
+    "correctionCents": -2.7,
+    "sha256": "d6a94d08f8805afd1817f773634f5fa24ad5c9732d66c950a8e9e5b808b519bd"
+  },
+  {
+    "instrument": "cello",
+    "midi": 78,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb4_mf_d.wav",
+    "seconds": 4.674,
+    "correctionCents": -4.7,
+    "sha256": "3182962214efd1b2534635ea60975b8005d0e776cd7ab6dd9ba5051d017fddb3"
+  },
+  {
+    "instrument": "cello",
+    "midi": 81,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A4_mf_d.wav",
+    "seconds": 3.74,
+    "correctionCents": -1.1,
+    "sha256": "8e59b5b228c9177ad2b6ca6b49d4fe28f8c3b196464909bfbcc3ad9467ed4bf1"
+  },
+  {
+    "instrument": "cello",
+    "midi": 84,
+    "source": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C5_mf_d.wav",
+    "seconds": 6.546,
+    "correctionCents": -6.0,
+    "sha256": "1a9dd03cc7d6c47af5fc1b296785dc765f7a5431fbda3b900a07160e8ebf98ac"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 50,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D2_v2_rr1_sum.wav",
+    "seconds": 7.016,
+    "correctionCents": -4.0,
+    "sha256": "c395558bc112ea45069e4acfec9c036d1e7c15b44ea93a1124cdb9c80f97f900"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 53,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v2_rr1_sum.wav",
+    "seconds": 7.006,
+    "correctionCents": -1.6,
+    "sha256": "0a9312c45e48785fec7845ec766339bb0816181ac40c3170225321fcb6e70462"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 58,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%232_v2_rr1_sum.wav",
+    "seconds": 7.003,
+    "correctionCents": -0.6,
+    "sha256": "00992cb5a8766e2b39f162f351feaad3a27b987f33ce0a97483c768098808b20"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 62,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v2_rr1_sum.wav",
+    "seconds": 7.013,
+    "correctionCents": -3.2,
+    "sha256": "7bac14615aebe2e83da9a51ba6848321ee82b0575ca2ab265c2bcc7f85abf4d8"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 65,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v2_rr1_sum.wav",
+    "seconds": 7.024,
+    "correctionCents": -5.8,
+    "sha256": "04ea9e7e82e79392bc49525a027a4b3c1f8ee1b7c23953d9a5bca7ca88d2c399"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 70,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%233_v2_rr1_sum.wav",
+    "seconds": 7.012,
+    "correctionCents": -2.9,
+    "sha256": "a8d02a0b0c15859c2e1b801b65d687cd178a26b86279cf5ea5d2663d5de370e0"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 74,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v2_rr1_sum.wav",
+    "seconds": 7.014,
+    "correctionCents": -3.4,
+    "sha256": "7d0a2744f960935ae2f8f79ec0abf60a127ee37375df8b8aba6bdcbc9d22595a"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 77,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v2_rr1_sum.wav",
+    "seconds": 7.021,
+    "correctionCents": -5.2,
+    "sha256": "23f5d9980084d22c86adaae7fbb3b69f6227f98ab74de31d0f0867940d2be43e"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 82,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%234_v2_rr1_sum.wav",
+    "seconds": 7.018,
+    "correctionCents": -4.6,
+    "sha256": "00e69576cde09cb6f8e7dc48e9f34f03306d89a32761f5dd7fc9aa5b6ac1dc8d"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 86,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D5_v2_rr1_sum.wav",
+    "seconds": 7.024,
+    "correctionCents": -5.9,
+    "sha256": "5538e9c2cd677c00e2cba83f18bd65124536751668a6fca812dbc42174df0cea"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 89,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F%235_v2_rr1_sum.wav",
+    "seconds": 7.004,
+    "correctionCents": -1.1,
+    "sha256": "14ce9af1d4de2a55daa7c9b4f1aec88ff0b618481794d1770c711dc716bf1895"
+  },
+  {
+    "instrument": "clarinet",
+    "midi": 93,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Woodwinds/Bb%20Clarinet/BbClarinet.ff.A6.stereo.aif",
+    "seconds": 2.57,
+    "correctionCents": 11.9,
+    "sha256": "ec0abdaf31e640f544832cc37a5c4473b20805e8a785e3cd05fd8da226e8bab6"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 26,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_D0_rr1_Main.wav",
+    "seconds": 9.006,
+    "correctionCents": -1.1,
+    "sha256": "0668266b0aecf6f9feaf272f4ee1f917d5afd473a0a47030b250f015f4f5154e"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 32,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_G%230_rr1_Main.wav",
+    "seconds": 9.019,
+    "correctionCents": -3.7,
+    "sha256": "4ed4446c9aeae19cceab6d236f48557784f13a35440d4e1220f420708acfac22"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 34,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_A%230_rr1_Main.wav",
+    "seconds": 9.011,
+    "correctionCents": -2.2,
+    "sha256": "9cee8c3fbce2df0d465f3d9705ae5fefaff280daea70603c5185a20c6f6f1b41"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 36,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_C1_rr1_Main.wav",
+    "seconds": 9.06,
+    "correctionCents": -11.5,
+    "sha256": "e868e7a2d2371ae9c5fed7a3fed891a3598b8c1d32b78901d7fe90ca8fc00ce5"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 38,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_D1_rr1_Main.wav",
+    "seconds": 9.027,
+    "correctionCents": -5.2,
+    "sha256": "84caa41ff37cffd88b98f72de92658d95e6d7daeb8ffe11167aa4beb08681cb5"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 40,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_E1_rr1_Main.wav",
+    "seconds": 9.012,
+    "correctionCents": -2.2,
+    "sha256": "9edfd1e4d6c7e072d4ea5160572ea1197ef36ba893282c87c66de7c9213ab264"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 42,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_F%231_rr1_Main.wav",
+    "seconds": 9.009,
+    "correctionCents": -1.6,
+    "sha256": "ab9169a7d5c5eb8fce07a05f760b96f663c437b6ed7941c629b66343de5101d8"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 44,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_G%231_rr1_Main.wav",
+    "seconds": 9.022,
+    "correctionCents": -4.2,
+    "sha256": "142f91882c5e0b43f698847b69d216aeea1d9b138cb0c28fe9d3fc8f3dc8ed7d"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 46,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_A%231_rr1_Main.wav",
+    "seconds": 9.013,
+    "correctionCents": -2.5,
+    "sha256": "1cc937f17cf8d138b83900917cce6f228fea6cdfcf9082857325a52b4fe90813"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 48,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_C2_rr1_Main.wav",
+    "seconds": 9.023,
+    "correctionCents": -4.3,
+    "sha256": "a7712b1d1146a907ddf0ecc679357e3d1ead2fa2c131f84b2096aaf850dd5ec6"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 50,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_D2_rr1_Main.wav",
+    "seconds": 9.009,
+    "correctionCents": -1.7,
+    "sha256": "502ccc6ffa5958ab7e69eb0730d6a6123a9e5fc02355f79900ec4843ab570936"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 52,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_E2_rr1_Main.wav",
+    "seconds": 9.022,
+    "correctionCents": -4.3,
+    "sha256": "bdb677e75caf53320949a1b94572b63aec709aa049823c2fd04cd30c5fa6ae9c"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 54,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_F%232_rr1_Main.wav",
+    "seconds": 9.026,
+    "correctionCents": -5.0,
+    "sha256": "2ab59cb2f965daa6dce63f054769824f5bad63872f19b6266a76befd38ed474b"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 56,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_G%232_rr1_Main.wav",
+    "seconds": 9.035,
+    "correctionCents": -6.7,
+    "sha256": "14b2591fd16e0c46cafff8f8643b1c0518e23e81f735ad130cf850207f913a76"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 58,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_A%232_rr1_Main.wav",
+    "seconds": 9.019,
+    "correctionCents": -3.6,
+    "sha256": "990a4c0ac94c2eadfa69bb6a3c60b68d1530f1fc972002e1d3fdc93b7b0353c1"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 60,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_C3_rr1_Main.wav",
+    "seconds": 9.023,
+    "correctionCents": -4.4,
+    "sha256": "a080db024a981c17169c9c07b9dfb6bcc9fa3892f1bb69b2bf54a100599f1969"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 62,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_D3_rr1_Main.wav",
+    "seconds": 9.008,
+    "correctionCents": -1.5,
+    "sha256": "b32799534e06a79824f3894c30fd7782fea20afb90bd01d11b31493edef6cbf8"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 64,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_E3_rr1_Main.wav",
+    "seconds": 8.431,
+    "correctionCents": -3.8,
+    "sha256": "bb5eb9ce03f1fdad9b2b86272c84685dae585913056c1901cee0faf25cb5cb6d"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 66,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_F%233_rr1_Main.wav",
+    "seconds": 7.357,
+    "correctionCents": -2.9,
+    "sha256": "373906eb1ce446c6a1ce57d3af09462cc6596d9ebc11ea8e3840ad16c05e9a95"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 68,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_G%233_rr1_Main.wav",
+    "seconds": 9.014,
+    "correctionCents": -2.7,
+    "sha256": "4cafb0426a83c37328f513f7b82da5cbbff4b2fd4efc08b72a3ada91c6086ff3"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 70,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_A%233_rr1_Main.wav",
+    "seconds": 6.479,
+    "correctionCents": -2.5,
+    "sha256": "4da4b2f7ae2ade8274e773afca52f3fd9e5e100585d5d54477dc132b203b1da6"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 72,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_C4_rr1_Main.wav",
+    "seconds": 6.115,
+    "correctionCents": -2.1,
+    "sha256": "4ac67a296a27ef11e9e34b7d1bd5384d6d7f1bd06caedc2f92c30814b1dbf848"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 74,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_D4_rr1_Main.wav",
+    "seconds": 5.278,
+    "correctionCents": -3.5,
+    "sha256": "a0d44c82b9c24dbcda37005333846855008518b69c6d00d85270fe72ddd63976"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 76,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_E4_rr1_Main.wav",
+    "seconds": 6.015,
+    "correctionCents": -2.2,
+    "sha256": "5529ab47ff58ced855f061552ee53a6528d1ec002fff073478ca4eaa06049e12"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 78,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_F%234_rr1_Main.wav",
+    "seconds": 7.86,
+    "correctionCents": -3.8,
+    "sha256": "3d39b3dff6396a6dfa033c7d7e2284475856ff5f2d2e56f1a4c255de389e9eed"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 80,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_G%234_rr1_Main.wav",
+    "seconds": 6.983,
+    "correctionCents": -2.2,
+    "sha256": "fd9c3b101abe3f07c2d1666311dd7a3e063a3cc7ea61dff8d5acfb7fef7f2f46"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 82,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_A%234_rr1_Main.wav",
+    "seconds": 4.902,
+    "correctionCents": 0.2,
+    "sha256": "c0f2d88fb56293537c43726f0b5f8d50b3510ed0c230b7c566b9938a06bc6efe"
+  },
+  {
+    "instrument": "harpsichord",
+    "midi": 84,
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Harpsichord%2C%20French/Sustains/Harpsi2_Normal_C5_rr1_Main.wav",
+    "seconds": 4.98,
+    "correctionCents": -1.4,
+    "sha256": "f881bd30611ee5b7df7da744fca0b543e74cb8eb229783798c5f66166fc6d560"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 58,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_A%232_v1_Main.wav",
+    "seconds": 7.009,
+    "correctionCents": -2.1,
+    "sha256": "c67d9510c18d40fbd413881b5e017d2b1b173b352623d790a7945b5a90d40104"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 62,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_D3_v1_Main.wav",
+    "seconds": 7.0,
+    "correctionCents": -0.1,
+    "sha256": "c5702859fa34c71760c8c41c5eb910dc76f926eb31edcd9ab29fcb87ffee924e"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 65,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_F3_v1_Main.wav",
+    "seconds": 6.982,
+    "correctionCents": 4.4,
+    "sha256": "5280574652a429e69753ecfa115a563ba53d5c3de13827df02e08723c8457b90"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 70,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_A%233_v1_Main.wav",
+    "seconds": 6.987,
+    "correctionCents": 3.3,
+    "sha256": "20a81cc333c4a1e259aae83220d1231246a2fa6f15578e5d693363a53c69f3ff"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 74,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_D4_v1_Main.wav",
+    "seconds": 6.995,
+    "correctionCents": 1.3,
+    "sha256": "46fd925d24cf979baa54691548df14348915039caff03a91107fa40f99ddccf2"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 77,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_F4_v1_Main.wav",
+    "seconds": 7.009,
+    "correctionCents": -2.1,
+    "sha256": "de874a98d13236428f1a7fdaf5e74708b4edcea2e389f6f4ea41b05e7e52b701"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 82,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_A%234_v1_Main.wav",
+    "seconds": 7.009,
+    "correctionCents": -2.3,
+    "sha256": "95042ec69b26cfa9f7b9eccf46299dea2c702fee3f5240f5dfae28f732536e90"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 86,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_D5_v1_Main.wav",
+    "seconds": 6.993,
+    "correctionCents": 1.6,
+    "sha256": "fbb522e9ba9cdb4b2a35777e1ae126223568d3c4a0b132a2a44eb7a961cba1a4"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 89,
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Oboe/Sus/Oboe_Sus_F5_v1_Main.wav",
+    "seconds": 7.012,
+    "correctionCents": -2.9,
+    "sha256": "c8e200b2305b172b83775679b2df3525939ce83c70a83a6a857b7f6d6a2a5c4e"
+  },
+  {
+    "instrument": "oboe",
+    "midi": 92,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Woodwinds/Oboe/Oboe.ff.Ab6.stereo.aif",
+    "seconds": 1.509,
+    "correctionCents": -3.1,
+    "sha256": "643c4fd48b85d59fc080b2c1a395dd44ddb6d33ce8ac79856ecc1fdf922b2b20"
+  },
+  {
+    "instrument": "viola",
+    "midi": 48,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulC.C3.stereo.aif",
+    "seconds": 4.324,
+    "correctionCents": 1.8,
+    "sha256": "04cb549002669e7a6dc053fe351fc681fca092de9c52533a399d737372ddd501"
+  },
+  {
+    "instrument": "viola",
+    "midi": 51,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulC.Eb3.stereo.aif",
+    "seconds": 3.1,
+    "correctionCents": 16.6,
+    "sha256": "251e6d8a44e435d57e950a5448ef056126376250101be6410a45ed6324f1f181"
+  },
+  {
+    "instrument": "viola",
+    "midi": 55,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulG.G3.stereo.aif",
+    "seconds": 6.04,
+    "correctionCents": -0.0,
+    "sha256": "5ee23b99d0d35edf56f131548318c50ee790c4fe2edcc459d3f3916ea1d77330"
+  },
+  {
+    "instrument": "viola",
+    "midi": 58,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulG.Bb3.stereo.aif",
+    "seconds": 4.546,
+    "correctionCents": 5.5,
+    "sha256": "7c13347523298bb593fcfa3d275c221112425b17f45ce125a9d6fa7bd1a42088"
+  },
+  {
+    "instrument": "viola",
+    "midi": 62,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulD.D4.stereo.aif",
+    "seconds": 5.08,
+    "correctionCents": -0.9,
+    "sha256": "c4a1be5132af7667677af427106176f98f41c2963290a6d52fcf861fec68aab6"
+  },
+  {
+    "instrument": "viola",
+    "midi": 65,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulD.F4.stereo.aif",
+    "seconds": 3.67,
+    "correctionCents": 2.8,
+    "sha256": "55c2ed77b8636cb74019de9ceda43e11d7ee13e5775f7447cbb07f0db102a52c"
+  },
+  {
+    "instrument": "viola",
+    "midi": 69,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.A4.stereo.aif",
+    "seconds": 4.433,
+    "correctionCents": -5.7,
+    "sha256": "cdc6a81f9cf3fd289f7d066d81dd5d0bb030298cd8fcc4ca04e54ca76647a880"
+  },
+  {
+    "instrument": "viola",
+    "midi": 72,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.C5.stereo.aif",
+    "seconds": 5.504,
+    "correctionCents": 4.5,
+    "sha256": "3740bea84128761123a1f60c13b95aab1bd0a48ddc6536ac7a502d4f9f48e756"
+  },
+  {
+    "instrument": "viola",
+    "midi": 76,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.E5.stereo.aif",
+    "seconds": 3.467,
+    "correctionCents": 19.7,
+    "sha256": "4334d69252e469338a50d33155c73e983be63ff4697400f2fd59361342cbf1e9"
+  },
+  {
+    "instrument": "viola",
+    "midi": 79,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.G5.stereo.aif",
+    "seconds": 3.429,
+    "correctionCents": -1.1,
+    "sha256": "5303c7f2f272a5f99dde5f1ba81a623d8e39d5c26b750bd19ed3ecd3fe65e5d1"
+  },
+  {
+    "instrument": "viola",
+    "midi": 83,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.B5.stereo.aif",
+    "seconds": 2.336,
+    "correctionCents": 2.7,
+    "sha256": "a346bd5c34d0ee345f3d78410ee5e3623f76b8288fb9c588bc2428d9578d8bc0"
+  },
+  {
+    "instrument": "viola",
+    "midi": 86,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.D6.stereo.aif",
+    "seconds": 3.312,
+    "correctionCents": 2.5,
+    "sha256": "551f083be5e3fa2c2bf2e73fb232356e27db4659eea37a904a6c23ed2614b548"
+  },
+  {
+    "instrument": "viola",
+    "midi": 89,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.F6.stereo.aif",
+    "seconds": 2.573,
+    "correctionCents": 23.9,
+    "sha256": "30efa5f1941a7574c33e6f9108783f0a7e461b805ed358b96614f92c39802a87"
+  },
+  {
+    "instrument": "viola",
+    "midi": 93,
+    "source": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Strings/Viola/Viola.arco.ff.sulA.A6.stereo.aif",
+    "seconds": 2.467,
+    "correctionCents": 6.7,
+    "sha256": "be7f6601165e0f22f4850111c1b49652e4f85208fe21590a0099a47f5c0d4bef"
+  }
+]

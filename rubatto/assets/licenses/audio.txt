@@ -1,0 +1,27 @@
+Cadenza piano and type credits
+
+The grand piano uses samples rendered from TimGM6mb, GM bank 0, program 0,
+with FluidSynth. Tim Brechbill (2004) and David Bolton (2010) are credited
+by the distribution. The soundfont is provided under GNU GPL version 2.
+
+Bundled original soundfont: ../piano/TimGM6mb.sf2
+License: GPL-2.txt
+Upstream notice: TimGM6mb-notice.txt
+Render the 16 notes again with the project's tools/render-piano.py.
+
+Typesetting uses Inter by Rasmus Andersson, Linux Libertine by Philipp H.
+Poll (Graphite work by László Németh), and musical glyphs from Noto Music,
+Copyright 2018 Google Inc. These fonts use SIL Open Font License 1.1.
+The Linux Libertine files have been subset for the studio. The clefs, rests,
+and accidentals in glyphs.js are outlines extracted from Noto Music.
+
+Font license: OFL-1.1.txt
+
+Violin: VS Chamber Orchestra 2 Community Edition, Versilian Studios (CC0).
+Lyrical piano: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0).
+Cadenza selected a subset of roots, trimmed and normalized the recordings,
+and converted them to MP3. Details and source links: instrument-samples.txt.
+Full license copies: VSCO-LICENSE.txt and Salamander-LICENSE.txt.
+
+Additional instruments: solo viola, solo cello, French harpsichord, solo
+oboe and solo clarinet. Sources and terms: instrument-samples.txt.
