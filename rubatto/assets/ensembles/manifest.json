@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "pack-mendelssohn",
+    "title": "Mendelssohn · Violin Concerto I",
+    "instrument": "Violin",
+    "scoreName": "mendelssohn-violin-concerto.mxl",
+    "duration": 795.8144671201815,
+    "bars": 528,
+    "chunks": 18,
+    "size": 26204295
+  },
+  {
+    "id": "pack-tchaikovsky",
+    "title": "Tchaikovsky · Violin Concerto II",
+    "instrument": "Violin",
+    "scoreName": "tchaikovsky-violin-concerto-in-d-major-2nd-and-3rd-movement.mxl",
+    "duration": 382.66485260770975,
+    "bars": 119,
+    "chunks": 9,
+    "size": 12611564
+  }
+]

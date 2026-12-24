@@ -40,7 +40,8 @@ async function bundledRows(){
   const rows=await response.json();
   if(!Array.isArray(rows)||rows.some(r=>!packId.test(r.id)||typeof r.title!=="string"||
     typeof r.instrument!=="string"||typeof r.scoreName!=="string"||
-    !Number.isFinite(r.duration)||r.duration<=0||!Number.isInteger(r.bars)||r.bars<=0))
+    !Number.isFinite(r.duration)||r.duration<=0||!Number.isInteger(r.bars)||r.bars<=0||
+    (r.chunks!==undefined&&(!Number.isInteger(r.chunks)||r.chunks<1||r.chunks>512||!Number.isInteger(r.size)||r.size<1||r.size>2**31))))
     throw Error("Invalid bundled repertoire.");
   return rows.map(r=>({...r,bundled:true}));
 }
@@ -66,8 +67,25 @@ export async function browserLibrary(action,data={}){
     return row;
   }
   if(packId.test(data.id)){
-    if(action!=="open"||!(await bundledRows()).some(row=>row.id===data.id))throw missing();
-    const response=await fetch("./assets/ensembles/"+data.id.slice(5)+".rubatto");
+    if(action!=="open")throw missing();
+    const row=(await bundledRows()).find(row=>row.id===data.id);
+    if(!row)throw missing();
+    const base="./assets/ensembles/"+data.id.slice(5);
+    if(row.chunks){
+      const blobs=[];
+      // Bound concurrent requests while keeping the original byte order.
+      for(let i=0;i<row.chunks;i+=4){
+        blobs.push(...await Promise.all(Array.from({length:Math.min(4,row.chunks-i)},async(_,j)=>{
+          const response=await fetch(base+"."+String(i+j).padStart(3,"0")+".part");
+          if(!response.ok)throw missing();
+          return response.blob();
+        })));
+      }
+      const blob=new Blob(blobs,{type:"application/octet-stream"});
+      if(blob.size!==row.size)throw Error("The bundled rehearsal did not download completely. Try again.");
+      return openRehearsal(blob);
+    }
+    const response=await fetch(base+".rubatto");
     if(!response.ok)throw missing();
     return openRehearsal(await response.blob());
   }

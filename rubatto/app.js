@@ -2,7 +2,7 @@ import {pairedTimeline} from "./paired-score.js";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
-import {libraryRequest,pairCard} from "./orchestra-library.js?v=scoreviews-2";
+import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js";
 import {createOrchestra} from "./orchestra.js";
 import {scores as factoryScores} from "./scores.js";
