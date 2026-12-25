@@ -2,8 +2,8 @@
 // Cue times are in the original recording's seconds (not wall-clock time).
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
-import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=mozart-1";
-import {SnoopyScene,MustachedMaestroScene,BeethovenScene,MozartScene} from "./snoopy-scene.js?v=mozart-1";
+import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=mozart-2";
+import {SnoopyScene,MustachedMaestroScene,BeethovenScene,MozartScene} from "./snoopy-scene.js?v=mozart-2";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];

@@ -85,20 +85,20 @@ const beethovenFace=`<g data-vc="head">
  </g>`;
 
 const mozartBody=`<g data-vc="body">
- <path d="M94 75Q77 76 69 88L76 110L66 153Q84 160 100 148L104 131L112 149Q129 159 142 153L130 110L138 88Q126 77 115 75Z" fill="#851b32" stroke="#421120" stroke-width="2"/>
- <path d="M91 79L103 134L117 79Z" fill="#d6ad5b" stroke="#8f6d35" stroke-width="1.2"/>
- <path d="M91 81L82 87L94 110L86 145M116 81L125 87L114 110L122 145" fill="none" stroke="#dcb961" stroke-width="2.5"/>
+ <path d="M94 75Q77 76 69 88L76 110L66 153Q103 163 142 153L130 110L138 88Q126 77 115 75Z" fill="#851b32" stroke="#421120" stroke-width="2"/>
+ <path d="M91 79L103 126L117 79Z" fill="#d6ad5b" stroke="#8f6d35" stroke-width="1.2"/>
+ <path d="M103 127L103 157" stroke="#5e152b" stroke-width="1.5"/><path d="M91 81L82 87L94 110L86 145M116 81L125 87L114 110L122 145" fill="none" stroke="#dcb961" stroke-width="2.5"/>
  <path d="M94 75V66H113V75L118 79L108 87L104 93L99 86L89 79Z" fill="#f9f0dc" stroke="#ac997f" stroke-width="1.2"/>
  <path d="M98 85L106 90L99 94L107 99" fill="none" stroke="#faf4e9" stroke-width="3"/>
  <circle cx="103" cy="108" r="1.8" fill="#f8d287"/><circle cx="103" cy="117" r="1.8" fill="#f8d287"/><circle cx="103" cy="125" r="1.8" fill="#f8d287"/>
  </g>`;
 const mozartFace=`<g data-vc="head">
- <path d="M78 39Q67 26 78 18Q83 4 103 8Q128 4 135 22Q143 34 130 44L137 68Q125 83 112 72L88 76Q73 79 70 67L77 52Z" fill="#bca17b" stroke="#806348" stroke-width="1.6"/>
+ <path d="M78 39Q67 26 78 18Q83 4 103 8Q128 4 135 22Q143 34 130 44L137 68Q125 83 112 72L88 76Q73 79 70 67L77 52Z" fill="#dcdad4" stroke="#9c9990" stroke-width="1.6"/>
  <path d="M85 36Q85 20 103 18Q123 18 125 35L125 56Q120 72 104 77Q87 73 83 59Z" fill="#f2c29a" stroke="#a87658" stroke-width="1.4"/>
- <path d="M80 41Q74 28 83 17Q96 5 114 13Q129 13 132 29L125 40Q116 33 110 22Q95 31 83 35Z" fill="#d3b799" stroke="#a38561" stroke-width="1.5"/>
- <path d="M83 23Q93 10 107 15M106 14Q121 11 129 27M84 30Q96 20 103 20" fill="none" stroke="#f0d8b9" stroke-width="2.4"/>
+ <path d="M80 41Q74 28 83 17Q96 5 114 13Q129 13 132 29L125 40Q116 33 110 22Q95 31 83 35Z" fill="#efede8" stroke="#aaa79d" stroke-width="1.5"/>
+ <path d="M83 23Q98 10 124 20M86 30Q102 18 122 26" fill="none" stroke="#fffdfa" stroke-width="2.4"/>
  ${ears("#e7b28b","#a67051")}
- ${[-1,1].map(s=>[39,51,63].map(y=>`<path d="M${103+s*23} ${y-6}q${s*11} -3 ${s*10} 5q${-s*2} 8 ${-s*9} 4q${-s*6} -5 ${s*1} -7q${s*4} -2 ${s*3} 3" fill="#d7bc96" stroke="#94734f" stroke-width="1.3"/>`).join("")).join("")}
+ ${[-1,1].map(s=>[39,51,63].map(y=>`<path d="M${103+s*23} ${y-6}q${s*11} -3 ${s*10} 5q${-s*2} 8 ${-s*9} 4q${-s*6} -5 ${s*1} -7q${s*4} -2 ${s*3} 3" fill="#fffdfa" stroke="#aaa79d" stroke-width="1.3"/>`).join("")).join("")}
  ${features({brow:"#715034",browWidth:3.4,eye:"#fff8ea",pupil:"#70401c",pupilR:2.7,rx:5.5,ry:3.8,nose:'<path d="M104 48Q100 55 102 58Q106 60 109 56" fill="#e5ae82" stroke="#aa7454" stroke-width="1.2"/>',mouth:"#b65f4e",mouthLine:"#8e4936",detail:'<path d="M89 58L94 59M114 59L120 58" fill="none" stroke="#e89b82" stroke-width="1.8"/>'})}
  </g>`;
 // Soft studio light from the upper left, reflected cool light below and

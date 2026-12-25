@@ -794,9 +794,9 @@ export const mozartMaterials=Object.freeze({
   eyelid:{color:[.83,.52,.35],rough:1,fabric:1,ao:.10},
   blush:{color:[.92,.46,.33],rough:1,fabric:1,ao:.06},
   brow:{color:[.30,.16,.075],rough:1,fabric:2,ao:.08},
-  hair:{color:[.72,.55,.40],rough:1,fabric:2,ao:.10},
-  creamHair:{color:[.91,.78,.60],rough:1,fabric:2,ao:.07},
-  darkHair:{color:[.48,.34,.23],rough:1,fabric:2,ao:.12},
+  hair:{color:[.88,.875,.855],rough:1,fabric:2,ao:.08},
+  creamHair:{color:[.98,.975,.955],rough:1,fabric:2,ao:.06},
+  darkHair:{color:[.73,.725,.70],rough:1,fabric:2,ao:.10},
   coat:{color:[.43,.035,.075],rough:1,fabric:1,ao:.12},
   lapel:{color:[.27,.025,.042],rough:1,fabric:3,ao:.11},
   vest:{color:[.76,.53,.23],rough:1,fabric:3,ao:.10},
@@ -815,9 +815,9 @@ function mozFace(x,y){return mozartHead(x,y,Math.sqrt(Math.max(.003,1-x*x-y*y)))
 export function mozartHairPoint(u,v){
   const b=v*2*Math.PI,front=Math.max(0,Math.sin(b)),back=Math.max(0,-Math.sin(b));
   const a=u*(1.76-.86*front**1.5+.30*back+.10*Math.cos(3*b));
-  return scale(mozartHead(Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b)),1.13+.038*Math.sin(16*b+6*a));
+  return scale(mozartHead(Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b)),1.10+.009*Math.sin(32*b+8*a));
 }
-function mozartRoll(sign,y,index){
+export function mozartRoll(sign,y,index){
   const points=[],radii=[];
   for(let i=0;i<=28;i++){
     const t=i/28,theta=sign*(t*Math.PI*3.1+index*.3),r=5.0*(1-.73*t);
@@ -826,30 +826,23 @@ function mozartRoll(sign,y,index){
   }
   return lockMesh(points,radii,48,12);
 }
-// Long flared coat skirts move together with the torso; open at the front.
-function frockTail(sign){
-  return sampledMesh((u,v)=>{
-    const a=(.23+v*2.7)*sign;
-    const r=1+.32*u;
-    return [sign*2+Math.sin(a)*18*r,17+31*u,Math.cos(a)*11*r-2*u];
-  },24,30);
+// A single closed, circular coat skirt with a gently flared hem.
+export function mozartCoatPoint(u,v){
+  const a=v*2*Math.PI,front=Math.cos(a),width=15.1+7.4*u,depth=10.3+3.1*u;
+  return [Math.sin(a)*width,13+35*u+.9*u*Math.cos(2*a),front*depth-1.0*u];
 }
+function frockSkirt(){return sampledMesh(mozartCoatPoint,30,64);}
 export class MozartScene extends MustachedMaestroScene{
   constructor(canvas,onLost){
     super(canvas,onLost);const gl=this.gl;
     this.mozHead=upload(gl,surfaceMesh(mozartHead,36,56));
     this.mozHair=upload(gl,sampledMesh(mozartHairPoint,44,68));
-    this.tails=[-1,1].map(s=>upload(gl,frockTail(s)));
+    this.skirt=upload(gl,frockSkirt());
     this.curls=[];
     for(const s of [-1,1])for(let i=0;i<3;i++){
-      this.curls.push({mesh:upload(gl,mozartRoll(s,-8+i*9,i)),material:i===0?mozartMaterials.creamHair:mozartMaterials.hair});
+      this.curls.push({mesh:upload(gl,mozartRoll(s,-5+i*9,i)),material:mozartMaterials.creamHair});
     }
-    // Swept sculpted forelocks with individually tapered, rounded ends.
-    for(let i=0;i<7;i++){
-      const x=-17+i*5.3;
-      this.curls.push({mesh:upload(gl,lockMesh([[x-2,-13,-5],[x-5,-24,2],[x-1,-29,8],[x+5,-23,15],[x+4,-17,15]],[3.4,4.1,3.9,2.5,.12])),material:i%2?mozartMaterials.hair:mozartMaterials.creamHair});
-    }
-    this.meshes.push(this.mozHead,this.mozHair,...this.tails,...this.curls.map(c=>c.mesh));
+    this.meshes.push(this.mozHead,this.mozHair,this.skirt,...this.curls.map(c=>c.mesh));
   }
   draw(p){
     const gl=this.gl;if(!gl||gl.isContextLost())return false;
@@ -870,7 +863,7 @@ export class MozartScene extends MustachedMaestroScene{
       this.ell([foot[0]+sign*.65,166.7,8],[5.5,3.6,9.5],m.shoes,ry(sign*.23));
       this.ell([foot[0]+sign*.65,163.7,10],[2.6,.9,2.25],m.gold,ry(sign*.23));
     }
-    for(const tail of this.tails)be([0,0,0],[1,torsoScale,1],m.coat,I,tail);
+    be([0,0,0],[1,torsoScale,1],m.coat,I,this.skirt);
     const fit=[20.5,25*torsoScale,12.7];
     this.ell(torso,fit,m.coat,bodyRot,this.coat);
     this.ell(torso,fit,m.vest,bodyRot,this.shirtPanel);
@@ -893,6 +886,15 @@ export class MozartScene extends MustachedMaestroScene{
     }
     for(let i=0;i<4;i++)be([.7,-16*torsoScale+i*2.5,13.2+i*.35],[3.4-i*.32,2.3,2.0],m.shirt,rz((i%2?-.2:.2)));
     for(const y of [-4,3,10,16])be([0,y*torsoScale,13.4],[1.15,1.15,.8],m.gold);
+    // Closed front, decorated with a narrow stitched seam, not two open tails.
+    for(let i=0;i<4;i++){
+      const u=.28+i*.20,q=mozartCoatPoint(u,0);q[1]*=torsoScale;q[2]+=.3;
+      be(q,[.42,3.3,.45],m.lapel);
+    }
+    for(const u of [.23,.43,.63]){
+      const q=mozartCoatPoint(u,0);q[1]*=torsoScale;q[2]+=.8;
+      be(q,[.95,.95,.65],m.gold);
+    }
     const arm=(elbow,wrist,z,free)=>{
       const s=free?1:-1,a=body([s*13.6,-15,0]),b=v3(elbow,z*.57),c=v3(wrist,z);
       const dir=norm(sub(c,b)),side=norm(cross(dir,[0,0,1])),rot=boneBasis(b,c),cuff=add(c,scale(dir,-4.2));
