@@ -1,11 +1,11 @@
 import {pairedTimeline} from "./paired-score.js";
-import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-4";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-5";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=baton-4";
+import {createOrchestra} from "./orchestra.js?v=baton-5";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -399,7 +399,7 @@ function reader(){
         <div class="sensitivity-range"><span>Hold tempo</span><input id="tempo-sensitivity" type="range" min="0" max="100" step="1" title="50% gives the original response"><span>Follow closely</span></div>
       </div><div class="follow-readings"><span id="follow-status"></span><strong id="pitch-report"></strong></div>
     </div></div></div>`;
-  if(s.paired)visualConductor.attach({button:$("#virtual-conductor-toggle"),cues:scoreBeatCues(s,player.track),sync:player.track.sync,duration:player.track.sync.duration,time:()=>player.running?player.positionAt(sound.ctx.currentTime)/player.track.scale:player.position/player.track.scale,playing:()=>player.running});
+  if(s.paired)visualConductor.attach({button:$("#virtual-conductor-toggle"),cues:scoreBeatCues(s,player.track),sync:player.track.sync,file:rehearsal.entry.file,recorded:()=>prefs.source==="recording",duration:player.track.sync.duration,time:()=>player.running?player.positionAt(sound.ctx.currentTime)/player.track.scale:player.position/player.track.scale,playing:()=>player.running});
   bindRehearsal({score,player,prefs,seek,seekTime:seekSeconds,setTempo,source:selectSource,persist});
   bindNoteHighlight($("#note-highlight-color"),document.documentElement);
   $("#score-view").onchange=e=>setScoreView(e.target.value);

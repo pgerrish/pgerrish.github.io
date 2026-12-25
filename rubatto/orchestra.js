@@ -1,7 +1,7 @@
 import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js?v=repertoire-4";
 import {clamp,durationText,pitchName} from "./music.js";
 import {Conductor,floorAt} from "./conductor.js";
-import {mappedBeatCues} from "./virtual-conductor.js?v=baton-4";
+import {mappedBeatCues} from "./virtual-conductor.js?v=baton-5";
 import {EnsemblePlayer,prepareEnsemble} from "./ensemble-playback.js";
 import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 
@@ -136,7 +136,7 @@ export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPai
     el("loading").hidden=true;
     preparing=prepare||!track;
     if(preparing){pause();cancelSource();visualConductor?.detach()}
-    else {silenceEditor();visualConductor?.attach({button:el("visual-conductor"),cues:mappedBeatCues(track.sync),sync:track.sync,duration:track.sync?.duration,time:()=>media.currentTime,playing:()=>running});}
+    else {silenceEditor();visualConductor?.attach({button:el("visual-conductor"),cues:mappedBeatCues(track.sync),sync:track.sync,file:track.file,recorded:()=>media===recording,duration:track.sync?.duration,time:()=>media.currentTime,playing:()=>running});}
     root.querySelector(".orch-deck").hidden=preparing;
     el("intro").hidden=!preparing;
     el("switch").hidden=!track||!tool;

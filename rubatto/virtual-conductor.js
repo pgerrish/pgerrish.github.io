@@ -162,11 +162,76 @@ export function expressionPose(cues,time){
   return {entry:entryAmount,prepare,arrival,nod,release:releaseAmount,ending:endAmount,cutoff,state};
 }
 
+// Estimate the *recorded accompaniment's* phrase dynamics from its PCM.
+// A short RMS envelope is smoothed over several windows, with robust
+// within-recording normalization rather than a fixed microphone threshold.
+// This is a visual guide to relative loudness, not a reconstruction of
+// written dynamic markings, and never modifies the sound.
+export function loudnessProfile(channels,rate){
+  if(!channels.length||!(rate>0)||!channels[0].length)return null;
+  const step=Math.max(1,Math.round(rate*.125)),length=Math.min(...channels.map(c=>c.length));
+  const db=[];
+  for(let from=0;from<length;from+=step){
+    const to=Math.min(length,from+step);let energy=0;
+    for(const channel of channels)for(let j=from;j<to;j++)energy+=channel[j]*channel[j];
+    db.push(10*Math.log10(Math.max(1e-10,energy/((to-from)*channels.length))));
+  }
+  const values=db.map((_,i)=>{
+    let total=0,weight=0;
+    for(let d=-3;d<=3;d++){
+      const k=i+d;if(k<0||k>=db.length)continue;
+      const w=4-Math.abs(d);total+=db[k]*w;weight+=w;
+    }
+    return total/weight;
+  });
+  const peak=values.reduce((a,b)=>Math.max(a,b),-Infinity),active=values.filter(v=>v>peak-42).sort((a,b)=>a-b);
+  if(peak<-72||!active.length)return null;
+  const q=p=>active[Math.floor((active.length-1)*p)];
+  const middle=(q(.12)+q(.90))/2,range=Math.max(7,(q(.90)-q(.12))/2);
+  return {step:step/rate,values:values.map(v=>limit((v-middle)/range,-1,1))};
+}
+const dynamicsCache=new WeakMap();
+async function analyzeDynamics(file){
+  if(!file||typeof file.arrayBuffer!=="function"||typeof OfflineAudioContext==="undefined")return null;
+  let task=dynamicsCache.get(file);
+  if(!task){
+    task=(async()=>{
+      // Lower sample rate is sufficient for relative RMS and keeps the
+      // decoded buffer modest. No microphone or external service is used.
+      const ctx=new OfflineAudioContext(1,1,12000);
+      const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
+      return loudnessProfile(Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),buffer.sampleRate);
+    })().catch(()=>null);
+    dynamicsCache.set(file,task);
+  }
+  return task;
+}
+function loudnessAt(profile,time){
+  if(!profile?.values?.length)return 0;
+  const pos=limit(time/profile.step-.5,0,profile.values.length-1),i=Math.floor(pos);
+  return mix(profile.values[i],profile.values[Math.min(i+1,profile.values.length-1)],smooth(pos-i));
+}
+export function dynamicPose(profile,cues,time){
+  const i=limit(floorAt(cues,time),0,cues.length-1);
+  const interval=k=>{const d=cues[k+1]?.at-cues[k]?.at;return Number.isFinite(d)&&d>.08?d:null};
+  const period=interval(i)??interval(i-1)??.6,next=interval(i+1)??period;
+  const phase=limit((time-(cues[i]?.at??time))/period,0,1);
+  const lead=limit(.72*mix(period,next,smooth(phase)),.28,1.05);
+  const current=loudnessAt(profile,time),future=loudnessAt(profile,time+lead);
+  const change=future-current;
+  // Preview the next phrase, not just mirror the current amplitude.
+  const level=limit(.17*current+.83*future+.16*change,-1,1);
+  const soft=Math.max(0,-level),loud=Math.max(0,level);
+  return {level,change,soft,loud,lead,crouch:13*soft-5*loud,
+    torsoScale:1-.17*soft+.055*loud,gestureScale:1-.57*soft+.26*loud,
+    state:!profile?"neutral":change>.23?"crescendo":change<-.23?"diminuendo":soft>.30?"soft":loud>.30?"loud":"moderate"};
+}
+
 const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <linearGradient id="vc-coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#33353b"/><stop offset=".55" stop-color="#151619"/><stop offset="1" stop-color="#08090b"/></linearGradient>
   <linearGradient id="vc-lapel" x2="1" y2=".5"><stop stop-color="#5a5c64"/><stop offset=".4" stop-color="#222329"/><stop offset="1" stop-color="#111215"/></linearGradient>
-  <linearGradient id="vc-face" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#c68b5f"/><stop offset=".55" stop-color="#ac6940"/><stop offset="1" stop-color="#825035"/></linearGradient>
+  <linearGradient id="vc-face" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#d29a73"/><stop offset=".55" stop-color="#b77e56"/><stop offset="1" stop-color="#8c5a3c"/></linearGradient>
   <linearGradient id="vc-tie" x2="1" y2="1"><stop stop-color="#52a5ff"/><stop offset=".4" stop-color="#1964cc"/><stop offset="1" stop-color="#0c3588"/></linearGradient>
   <filter id="vc-shadow" x="-25%" y="-25%" width="150%" height="155%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#172237" flood-opacity=".26"/></filter>
  </defs>
@@ -183,11 +248,11 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
    <path d="M91 78L81 85L93 98L87 103L102 128L97 99Z M116 78L128 86L115 98L122 104L103 128L109 98Z" fill="url(#vc-lapel)" stroke="#101116" stroke-width="1.3"/>
    <path d="M85 126L94 125M118 126L128 127M123 100L130 100" fill="none" stroke="#555861" stroke-width="1.3"/>
    <circle cx="102" cy="128" r="2" fill="#8d8d92"/><circle cx="102" cy="137" r="1.5" fill="#494c53"/>
-   <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#9c5c39" stroke="#63331e" stroke-width="1.3"/>
+   <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#ae744e" stroke="#63331e" stroke-width="1.3"/>
   </g>
   <g data-vc="head">
-   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#aa6743" stroke="#67351f" stroke-width="1.35"/>
-   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#aa6743" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#b87b53" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#b87b53" stroke="#67351f" stroke-width="1.35"/>
    <path d="M82 42Q80 21 102 20Q124 20 126 41L124 58Q119 73 104 76Q89 73 83 57Z" fill="url(#vc-face)" stroke="#64341f" stroke-width="1.8"/>
    <path d="M83 47Q77 37 79 25Q82 13 98 13Q113 8 124 18Q132 28 125 44L121 34Q116 24 104 28Q94 26 85 37Z" fill="#9a9da6" stroke="#555963" stroke-width="2"/>
    <path d="M85 28Q92 16 103 18M104 18Q116 15 123 23M89 32Q97 24 104 26" fill="none" stroke="#e1e3e7" stroke-width="1.5"/>
@@ -199,13 +264,13 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
    <path d="M103 48L100 57Q104 60 109 57" fill="none" stroke="#703921" stroke-width="1.5"/>
    <path data-vc="mouth" d="M96 64Q103 63 111 64Q104 66 96 64Z" fill="#542b24" stroke="#63332a" stroke-width="1.15"/>
    <path d="M94 69Q103 72 111 69" fill="none" stroke="#723e27" opacity=".75" stroke-width="1"/>
-   <path d="M87 56Q89 59 93 59M119 59Q122 57 122 55" fill="none" stroke="#c18259" opacity=".45" stroke-width="1.3"/>
+   <path d="M87 56Q89 59 93 59M119 59Q122 57 122 55" fill="none" stroke="#ce936c" opacity=".45" stroke-width="1.3"/>
   </g>
   <path data-vc="free-edge" d="M134 89Q145 111 153 104" stroke="#090a0d" stroke-width="14" fill="none"/>
   <path data-vc="free-sleeve" d="M134 89Q145 111 153 104" stroke="#26282d" stroke-width="9.5" fill="none"/>
   <path data-vc="free-cuff" d="M148 108L153 104" stroke="#eeece8" stroke-width="7.5" fill="none"/>
   <g data-vc="free-hand" transform="translate(153 104)">
-   <path data-vc="palm" d="M-5 2Q-7 -3 -7 -10Q-6 -13 -4 -10L-1 -5L-1 -13Q1 -16 3 -12L4 -6L8 -10Q11 -10 10 -6L7 -1Q6 5 2 6Z" fill="#b16f47" stroke="#653923" stroke-width="1.2"/>
+   <path data-vc="palm" d="M-5 2Q-7 -3 -7 -10Q-6 -13 -4 -10L-1 -5L-1 -13Q1 -16 3 -12L4 -6L8 -10Q11 -10 10 -6L7 -1Q6 5 2 6Z" fill="#bf855d" stroke="#653923" stroke-width="1.2"/>
    <path d="M-1 -4Q2 -3 4 0" fill="none" stroke="#724125" stroke-width=".9"/>
   </g>
   <path data-vc="sleeve-edge" d="M73 89Q54 112 44 103" stroke="#090a0d" stroke-width="15.5" fill="none"/>
@@ -213,7 +278,7 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
   <path data-vc="cuff" d="M47 103L43 103" stroke="#f0ede7" stroke-width="8" fill="none"/>
   <line data-vc="baton-edge" x1="43" y1="103" x2="32" y2="28" stroke="#584c3c" stroke-width="3.2"/>
   <line data-vc="baton" x1="43" y1="103" x2="32" y2="28" stroke="#faf1d8" stroke-width="1.55"/>
-  <circle data-vc="hand" cx="43" cy="103" r="6" fill="#b16f47" stroke="#653923" stroke-width="1.3"/>
+  <circle data-vc="hand" cx="43" cy="103" r="6" fill="#bf855d" stroke="#653923" stroke-width="1.3"/>
   <path data-vc="thumb" d="M39 101Q43 98 46 101" stroke="#6e3c25" stroke-width="1.2" fill="none"/>
  </g>
 </svg>`;
@@ -225,10 +290,10 @@ export class VirtualConductor{
     const savedSize=read("virtual-conductor-size",null);this.size=Number.isFinite(savedSize)&&savedSize>0?savedSize:null;
     this.raf=0;this.resize=()=>this.place();
   }
-  attach({button,cues,duration,time,playing,sync}){
+  attach({button,cues,duration,time,playing,sync,file,recorded=()=>true}){
     this.detach();
     if(!button||!cues.length){if(button)button.hidden=true;return;}
-    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.duration=duration;this.time=time;this.playing=playing;
+    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.duration=duration;this.time=time;this.playing=playing;this.recorded=recorded;this.file=file;this.dynamics=null;this.dynamicsStarted=false;
     button.hidden=false;button.onclick=()=>this.toggle();
     const el=this.el=document.createElement("div");
     el.className="virtual-conductor";el.id="virtual-conductor";
@@ -264,8 +329,18 @@ export class VirtualConductor{
     this.el.hidden=!value;
     this.button.setAttribute("aria-pressed",String(value));
     this.button.title=value?"Hide virtual conductor":"Show virtual conductor";
-    if(value){this.place();this.refresh();}
+    if(value){this.place();this.refresh();this.loadDynamics();}
     else{cancelAnimationFrame(this.raf);this.raf=0;}
+  }
+  loadDynamics(){
+    if(!this.file||this.dynamicsStarted)return;
+    this.dynamicsStarted=true;
+    const el=this.el;
+    analyzeDynamics(this.file).then(profile=>{
+      if(this.el!==el)return; // score changed while decoding
+      this.dynamics=profile;
+      this.refresh();
+    });
   }
   place(){
     if(!this.el||this.el.hidden)return;
@@ -350,39 +425,45 @@ export class VirtualConductor{
     if(!this.el||this.el.hidden)return;
     const time=this.time();
     const pose=conductingPose(this.cues,time,this.duration,this.profile);
-    const {x,y,accent,intent,breath,sway}=pose,{parts}=this;
+    const {accent,intent,breath,sway}=pose,{parts}=this;
+    const dynamics=dynamicPose(this.recorded()?this.dynamics:null,this.cues,time);
+    const {soft,loud,crouch,torsoScale,gestureScale,change}=dynamics;
+    // Wheeling, sweeping arms at forte; small strokes close to the chest at piano.
+    // Ictus timing remains exactly the same; only the trajectory is scaled.
+    const x=limit(mix(35,pose.x,gestureScale)+17*soft-3*loud,8,83);
+    const y=limit(mix(85,pose.y,gestureScale)+12*soft-3*loud,9,154);
     const faster=Math.max(0,intent),slower=Math.max(0,-intent);
     const cue=expressionPose(this.expressions,time),{entry,prepare,nod:entryNod,release,ending,cutoff}=cue;
     const invitation=entry*(1-.7*ending),relax=release*(1-entry);
     const lift=prepare*(1-.65*ending),finish=ending;
     // Ground the feet, bend the knees and lead with the shoulder. The head
     // counter-rotates and looks into the upcoming entrance, not at a fixed point.
-    const dx=4*sway+3.5*faster-2.7*slower+3.7*invitation-2.2*relax,dy=2.8*accent-3.1*breath+2.2*faster-2.8*slower-5.2*lift+5.2*entryNod+2*relax-4*finish+4*cutoff;
-    const angle=6*sway+10*faster-8*slower+6*invitation+5*entryNod-4*relax-5*finish,rad=angle*Math.PI/180;
+    const dx=4*sway+3.5*faster-2.7*slower+3.7*invitation-2.2*relax+3.5*soft,dy=2.8*accent-3.1*breath+2.2*faster-2.8*slower-5.2*lift+5.2*entryNod+2*relax-4*finish+4*cutoff+crouch;
+    const angle=6*sway+10*faster-8*slower+6*invitation+5*entryNod-4*relax-5*finish+6*soft-4*loud,rad=angle*Math.PI/180;
     const bodyPoint=(a,b)=>{
-      const u=a-103,v=b-139;
+      const u=a-103,v=(b-139)*torsoScale;
       return [103+dx+u*Math.cos(rad)-v*Math.sin(rad),139+dy+u*Math.sin(rad)+v*Math.cos(rad)];
     };
-    const transform=`translate(${dx} ${dy}) rotate(${angle} 103 139)`;
+    const transform=`translate(${dx} ${dy}) rotate(${angle} 103 139) translate(103 139) scale(1 ${torsoScale}) translate(-103 -139)`;
     parts.body.setAttribute("transform",transform);
     const hipL=bodyPoint(88,137),hipR=bodyPoint(115,137);
-    const legs=`M${hipL.join(" ")} L${83+dx*.5} ${153+dy*.2} L82 166 M${hipR.join(" ")} L${122+dx*.45} ${153+dy*.2} L127 166`;
+    const legs=`M${hipL.join(" ")} L${83+dx*.42-11*soft} ${153+dy*.16} L82 166 M${hipR.join(" ")} L${122+dx*.4+10*soft} ${153+dy*.16} L127 166`;
     parts.legs.setAttribute("d",legs);parts["leg-seam"].setAttribute("d",legs);
-    const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff;
+    const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff+9*soft-5*loud;
     parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74)`);
     // Focused brow, gaze and breath. Anticipatory lift for acceleration,
     // and a deliberate, wide-eyed invitation to linger for rallentando.
-    const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax;
+    const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish+2.8*loud,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax+2.5*soft;
     parts["brow-left"].setAttribute("d",`M89 ${42-browLift} Q94 ${39.5-browLift} 99 ${42-browLift+knit}`);
     parts["brow-right"].setAttribute("d",`M109 ${42-browLift+knit} Q115 ${39.5-browLift} 120 ${42-browLift}`);
     const blinkPhase=((Math.max(0,time)+1.1)%5.8),blink=blinkPhase<.17?Math.sin(Math.PI*blinkPhase/.17):0;
-    const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish)*(1-.94*blink));
+    const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish+1.1*loud-.9*soft)*(1-.94*blink));
     for(const side of ["left","right"]){
       const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
       eye.setAttribute("ry",aperture);pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation));
       pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift);pupil.setAttribute("opacity",Math.max(.05,1-blink));
     }
-    const opening=Math.max(.35,.7+1.8*breath+2.1*slower+.9*faster+4.2*lift-1.4*entryNod-1.2*relax+2*finish-2.2*cutoff);
+    const opening=Math.max(.35,.7+1.8*breath+2.1*slower+.9*faster+4.2*lift-1.4*entryNod-1.2*relax+2*finish-2.2*cutoff+1.7*loud-1.2*soft);
     const mouthTilt=.8*faster-.55*slower,smile=1.7*relax*(1-finish);
     parts.mouth.setAttribute("d",`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
     // Baton hand: an articulated shoulder / elbow / wrist. The final tip
@@ -399,19 +480,22 @@ export class VirtualConductor{
     // Free hand: gather in and urge forward on acceleration; open the arm
     // and hold the palm up when the upcoming beats broaden. The approach
     // starts before the tempo changes and relaxes on the new beat.
-    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway+8*lift-7*entryNod-5*relax-12*cutoff,128,164);
-    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent-29*lift+9*entryNod+18*relax-17*finish+12*cutoff,56,132);
-    const elbowX=limit(mix(shoulder[0],fx,.55)+4+5*slower,137,166);
+    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway+8*lift-7*entryNod-5*relax-12*cutoff-23*soft+12*loud,116,164);
+    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent-29*lift+9*entryNod+18*relax-17*finish+12*cutoff+11*soft-17*loud,48,147);
+    const elbowX=limit(mix(shoulder[0],fx,.55)+4+5*slower-11*soft+5*loud,119,168);
     const elbowY=mix(shoulder[1],fy,.5)+13-5*faster;
     const free=`M${shoulder.join(" ")} Q${elbowX} ${elbowY} ${fx} ${fy}`;
     parts["free-edge"].setAttribute("d",free);parts["free-sleeve"].setAttribute("d",free);
     parts["free-cuff"].setAttribute("d",`M${mix(fx,elbowX,.18)} ${mix(fy,elbowY,.18)} L${fx} ${fy}`);
-    parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath-36*lift+34*entryNod+53*relax+55*cutoff})`);
+    parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath-36*lift+34*entryNod+53*relax+55*cutoff+29*soft-24*loud})`);
     // The open hand visibly gathers into a rounded release/cutoff; the
     // fingers are extended invitingly before the soloist enters.
-    const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift,0,1);
+    const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift+.55*soft-.4*loud,0,1);
     parts.palm.setAttribute("d",`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
     this.el.dataset.expression=cue.state;
+    this.el.dataset.dynamics=dynamics.state;
+    this.el.dataset.dynamicLevel=dynamics.level.toFixed(4);
+    this.el.dataset.dynamicChange=change.toFixed(4);
     this.el.dataset.entry=entry.toFixed(4);
     this.el.dataset.beat=String(pose.beat+1);this.el.dataset.phase=pose.phase.toFixed(4);
     this.el.dataset.tempoIntent=intent.toFixed(4);
