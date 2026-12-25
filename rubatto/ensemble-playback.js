@@ -3,13 +3,13 @@
 export async function prepareEnsemble({score,part,sync,title,instrument},signal,reader=false){
   if(typeof Worker==="undefined"){
     if(reader){
-      const {pairedScore}=await import("./paired-score.js");
+      const {pairedScore}=await import("./paired-score.js?v=seating-1");
       return pairedScore({score,part,sync,title,instrument});
     }
     const {ensembleNotes}=await import("./ensemble-score.js");
     return ensembleNotes({score,part,sync});
   }
-  const worker=new Worker(new URL("./ensemble-worker.js",import.meta.url),{type:"module"});
+  const worker=new Worker(new URL("./ensemble-worker.js?v=seating-1",import.meta.url),{type:"module"});
   let abort;
   try{
     return await new Promise((resolve,reject)=>{

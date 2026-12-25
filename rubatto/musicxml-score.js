@@ -66,7 +66,7 @@ function readPart(part){
   const keys={},clefs={},shifts={},hidden={},voices=new Map(),bars=[];
   for(const m of part.bars){
     let cursor=0,extent=0,previousOnset=0,pageBreak=false,systemBreak=false;
-    const events=[],rests=[],barlines=[],shiftChanges={},initialShifts={...shifts};
+    const events=[],rests=[],unpitched=[],barlines=[],shiftChanges={},initialShifts={...shifts};
     for(const el of m.children){
       if(el.name==="attributes"){
         if(child(el,"divisions")){
@@ -124,14 +124,15 @@ function readPart(part){
           const ties=[...children(el,"tie"),...children(child(el,"notations"),"tied")];
           events.push({staff,voice,beat:round(beat),duration:round(duration),pitch,shift,cue:!!child(el,"cue"),spelling,notation:printedNote(el,voice),tied:ties.some(t=>["stop","continue"].includes(t.attrs.type))});
           if(!voices.has(staff))voices.set(staff,new Set());voices.get(staff).add(voice);
-        }else if(child(el,"rest"))rests.push({staff,beat:round(beat),duration:round(duration),pitch:null,notation:printedNote(el,voice)});
+        }else if(child(el,"unpitched")&&!child(el,"cue"))unpitched.push({staff,beat:round(beat),duration:round(duration),unpitched:true});
+        else if(child(el,"rest"))rests.push({staff,beat:round(beat),duration:round(duration),pitch:null,notation:printedNote(el,voice)});
         if(!chord){previousOnset=beat;cursor=beat+duration;}
         extent=Math.max(extent,beat+duration,cursor);
       }
     }
     if(count>64)throw Error("This score declares too many staves.");
     bars.push({number:m.attrs.number,implicit:truthy(m.attrs.implicit),pageBreak,systemBreak,width:Number(m.attrs.width)||0,meter,
-      keys:{...keys},clefs:{...clefs},hidden:{...hidden},initialShifts,shiftChanges,events,rests,barlines,extent:round(extent)});
+      keys:{...keys},clefs:{...clefs},hidden:{...hidden},initialShifts,shiftChanges,events,rests,unpitched,barlines,extent:round(extent)});
   }
   return {...part,bars,count,bpm,grace,voices};
 }

@@ -1,11 +1,11 @@
-import {pairedTimeline} from "./paired-score.js";
-import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=maestro-6";
-import {prepareEnsemble} from "./ensemble-playback.js";
+import {pairedTimeline} from "./paired-score.js?v=seating-1";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=seating-1";
+import {prepareEnsemble} from "./ensemble-playback.js?v=seating-1";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=maestro-6";
+import {createOrchestra} from "./orchestra.js?v=seating-1";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -399,7 +399,7 @@ function reader(){
         <div class="sensitivity-range"><span>Hold tempo</span><input id="tempo-sensitivity" type="range" min="0" max="100" step="1" title="50% gives the original response"><span>Follow closely</span></div>
       </div><div class="follow-readings"><span id="follow-status"></span><strong id="pitch-report"></strong></div>
     </div></div></div>`;
-  if(s.paired)visualConductor.attach({button:$("#virtual-conductor-toggle"),cues:scoreBeatCues(s,player.track),sync:player.track.sync,file:rehearsal.entry.file,recorded:()=>prefs.source==="recording",duration:player.track.sync.duration,time:()=>player.running?player.positionAt(sound.ctx.currentTime)/player.track.scale:player.position/player.track.scale,playing:()=>player.running});
+  if(s.paired)visualConductor.attach({button:$("#virtual-conductor-toggle"),cues:scoreBeatCues(s,player.track),score:s,track:player.track,sync:player.track.sync,file:rehearsal.entry.file,recorded:()=>prefs.source==="recording",duration:player.track.sync.duration,time:()=>player.running?player.positionAt(sound.ctx.currentTime)/player.track.scale:player.position/player.track.scale,playing:()=>player.running});
   bindRehearsal({score,player,prefs,seek,seekTime:seekSeconds,setTempo,source:selectSource,persist});
   bindNoteHighlight($("#note-highlight-color"),document.documentElement);
   $("#score-view").onchange=e=>setScoreView(e.target.value);
@@ -564,6 +564,7 @@ function changeChair(id){
   const track=score.paired?pairedTimeline(score,rehearsal.entry.sync,id):timeline(score,id);
   if(score.paired)tracks.set(score.id,track);
   player.load(track,prefs,score.id,rehearsal?.audio);
+  if(score.paired)visualConductor.setEnsemble(score,track);
   motionRehearsal.selectScore(rehearsalId());
   refreshPhone();
   player.seek(at);persist();draw(true);controls();

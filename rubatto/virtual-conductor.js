@@ -162,6 +162,130 @@ export function expressionPose(cues,time){
   return {entry:entryAmount,prepare,arrival,nod,release:releaseAmount,ending:endAmount,cutoff,state};
 }
 
+// Default modern symphonic seating, from the maestro's own viewpoint.
+// x<0 is his left (violins); x>0 his right (cellos/basses).
+// Back rows have a higher gaze elevation. Unknown parts are cued centrally.
+const seats={
+  violin1:["First violins",-.94,.05],violin2:["Second violins",-.56,.13],
+  viola:["Violas",.36,.1],cello:["Cellos",.88,.05],bass:["Double basses",1,.38],
+  flute:["Flutes",-.34,.54],oboe:["Oboes",.04,.53],
+  clarinet:["Clarinets",-.23,.68],bassoon:["Bassoons",.35,.68],
+  horn:["Horns",-.78,.78],trumpet:["Trumpets",.13,.83],
+  trombone:["Trombones",.59,.86],tuba:["Tuba",.86,.9],
+  timpani:["Timpani",0,1],percussion:["Percussion",.6,1],
+  harp:["Harp",-.98,.65],keyboard:["Keyboard",-.48,.37],
+  choir:["Choir",0,1],guitar:["Guitar",-.35,.2],other:["Ensemble",0,.35]
+};
+export function orchestralSeat(chair){
+  const name=String(chair?.name||"").toLowerCase(),short=String(chair?.short||"").toLowerCase(),n=name+" "+short;
+  const second=/\b(?:ii|2|2nd|second|seconds|zweite|secondo)\b/.test(n);
+  let id;
+  if(/\b(?:double bass(?:es)?|contrabass(?:es)?|kontrabass|contrebasse|violone|bassi|cb|db|bass viol)\b/.test(n)||/^(?:bass|basses)$/.test(name.trim()))id="bass";
+  else if(/\b(?:violoncello|violoncelli|violoncelle|cello|cellos|vc|vlc)\b/.test(n))id="cello";
+  else if(/\b(?:viola|violas|viole|vla|alto|bratsche)\b/.test(n)&&!/\b(?:flute|fl|clarinet|cl|saxophone|sax|oboe)\b/.test(n))id="viola";
+  else if(/\b(?:violin|violins|violino|violini|violon|violons|vln|vlns|geige|fiddle|vn)\b/.test(n))id=second?"violin2":"violin1";
+  else if(/\b(?:piccolo|flute|flutes|flauto|fl|fls|flöte)\b/.test(n))id="flute";
+  else if(/\b(?:english horn|cor anglais|oboe|oboes|hautbois|ob)\b/.test(n))id="oboe";
+  else if(/\b(?:clarinet|clarinets|clarinetto|clarinette|klarinette|cl|clt)\b/.test(n))id="clarinet";
+  else if(/\b(?:bassoon|bassoons|contrabassoon|fagott|fagotto|basson|bsn|fg)\b/.test(n))id="bassoon";
+  else if(/\b(?:horn|horns|corno|corni|hn|hrn|cor)\b/.test(n))id="horn";
+  else if(/\b(?:trumpet|trumpets|cornet|tromba|trombe|tpt|trp)\b/.test(n))id="trumpet";
+  else if(/\b(?:trombone|trombones|trb|tbn|posaune)\b/.test(n))id="trombone";
+  else if(/\b(?:tuba|euphonium)\b/.test(n))id="tuba";
+  else if(/\b(?:timpani|timp|kettledrum|kettledrums|pauke|timbales)\b/.test(n))id="timpani";
+  else if(/\b(?:percussion|perc|cymbals?|triangle|drums?|tambourine|snare|gong|xylophone|marimba|vibraphone|glockenspiel|celesta|tam-tam|castanets?|bells)\b/.test(n))id="percussion";
+  else if(/\b(?:harp|arpa|harpe)\b/.test(n))id="harp";
+  else if(/\b(?:piano|pianoforte|pno|pf|klavier|cembalo|harpsichord|hps|organ|keyboard)\b/.test(n))id="keyboard";
+  else if(/\b(?:choir|chorus|voice|voices|soprano|tenor|baritone|chorale)\b/.test(n))id="choir";
+  else if(/\b(?:guitar|guitarra|lute)\b/.test(n))id="guitar";
+  else if(/\b(?:saxophone|sax|saxophones)\b/.test(n))id="clarinet";
+  // The MusicXML GM program is preferable to a generic synthesized timbre:
+  // the latter may default to piano or cello for an unsupported instrument.
+  else id=({1:"keyboard",7:"keyboard",20:"keyboard",25:"guitar",41:second?"violin2":"violin1",42:"viola",43:"cello",44:"bass",47:"harp",48:"timpani",57:"trumpet",58:"trombone",59:"tuba",61:"horn",69:"oboe",70:"oboe",71:"bassoon",72:"clarinet",73:"flute",74:"flute"})[chair?.program]||"other";
+  const [label,x,depth]=seats[id];
+  return {id,label:id==="other"?chair?.name||label:label,x,depth};
+}
+function localPulse(cues,at){
+  const i=limit(floorAt(cues,at),0,cues.length-1);
+  const next=cues[i+1]?.at-cues[i]?.at,prev=cues[i]?.at-cues[i-1]?.at;
+  return limit(Number.isFinite(next)&&next>.08?next:Number.isFinite(prev)&&prev>.08?prev:.6,.18,2.4);
+}
+// Read actual written sounding intervals in the performed order, mapping each
+// through its recording quarter clock. Ignore rests, score cues and the solo
+// chair. Tied/overlapping notes and short articulation gaps are not entries.
+export function ensembleEntranceCues(score,track,cues){
+  if(!score?.chamber?.length||!track?.sync?.bars?.length||!cues.length)return [];
+  const sync=track.sync,omitted=new Set(track.omitted??score.chamber.filter(c=>c.part===score.removedPart).map(c=>c.id));
+  const sections=new Map(),chairs=score.chamber.map(c=>{
+    if(omitted.has(c.id)||(!track.omitted&&c.id===score.initialChair))return null;
+    const seat=orchestralSeat(c),key=seat.id==="other"?seat.id+":"+c.part:seat.id;
+    if(!sections.has(key))sections.set(key,{seat,intervals:[]});
+    return sections.get(key);
+  });
+  score.bars.forEach((bar,i)=>{
+    if(!sync.bars[i]||!(bar.length>0))return;
+    const time=clockFor(sync,i,bar.length);
+    bar.chairs?.forEach((staff,j)=>{
+      const section=chairs[j];if(!section)return;
+      for(const n of [...(staff.notes??[]),...(staff.unpitched??[])]){
+        if(n.cue||(!n.unpitched&&!Number.isFinite(n.pitch))||!(n.duration>0)||!Number.isFinite(n.beat)||n.beat>=bar.length)continue;
+        const at=time(limit(n.beat,0,bar.length)),end=time(limit(n.beat+n.duration,0,bar.length));
+        if(Number.isFinite(at)&&Number.isFinite(end)&&end>at) section.intervals.push({at,end});
+      }
+    });
+  });
+  const events=[];
+  for(const {seat,intervals} of sections.values()){
+    intervals.sort((a,b)=>a.at-b.at||b.end-a.end);
+    let lastEnd=-Infinity;
+    for(const {at,end} of intervals){
+      const pulse=localPulse(cues,at),gap=at-lastEnd;
+      if(gap>=limit(.52*pulse,.24,.85)){
+        events.push({at,seat,weight:Number.isFinite(gap)?1+.45*limit(gap/(3*pulse),0,1):1.45,
+          lead:Math.min(at,limit(.86*pulse,.32,1.3)),tail:limit(.50*pulse,.22,.72)});
+      }
+      lastEnd=Math.max(lastEnd,end);
+    }
+  }
+  events.sort((a,b)=>a.at-b.at);
+  // Several sections attack the same written moment: prepare them with a
+  // shared look (or a graceful scan across opposite sides), not rapid jumps.
+  const groups=[];
+  for(const e of events){
+    const g=groups.at(-1);
+    if(g&&e.at-g.at<=.055){g.targets.push(e);g.lead=Math.max(g.lead,e.lead);g.tail=Math.max(g.tail,e.tail+e.at-g.at);}
+    else groups.push({at:e.at,lead:e.lead,tail:e.tail,targets:[e]});
+  }
+  return groups;
+}
+function groupLook(g,time){
+  const total=g.targets.reduce((v,e)=>v+e.weight,0);
+  const average=g.targets.reduce((v,e)=>v+e.seat.x*e.weight,0)/total;
+  const depth=g.targets.reduce((v,e)=>v+e.seat.depth*e.weight,0)/total;
+  const lo=Math.min(...g.targets.map(e=>e.seat.x)),hi=Math.max(...g.targets.map(e=>e.seat.x));
+  const p=g.lead?limit(1+(time-g.at)/g.lead,0,1):1;
+  let x=average;
+  if(hi-lo>.85&&lo<-.2&&hi>.2&&time<g.at){
+    // Scan the two sides while preparing; meet at their shared center.
+    x=p<.46?mix(lo,hi,smooth(p/.46)):mix(hi,average,smooth((p-.46)/.54));
+  }
+  return {x,depth,weight:total/g.targets.length};
+}
+export function orchestraGaze(groups,time){
+  if(!groups?.length)return {x:0,depth:0,strength:0,labels:[],at:null};
+  const from=Math.max(0,floorAt(groups,time-.75)),to=Math.min(groups.length-1,floorAt(groups,time+1.31));
+  let x=0,depth=0,total=0,strength=0,dominant=null,peak=0;
+  for(let i=from;i<=to;i++){
+    const g=groups[i],amount=envelope(g,time);
+    if(!amount)continue;
+    const look=groupLook(g,time),w=amount*look.weight;
+    x+=look.x*w;depth+=look.depth*w;total+=w;
+    strength=Math.max(strength,amount);
+    if(w>peak){peak=w;dominant=g}
+  }
+  return {x:total?x/total:0,depth:total?depth/total:0,strength,labels:dominant?.targets.map(e=>e.seat.label)??[],at:dominant?.at??null};
+}
+
 // Estimate the *recorded accompaniment's* phrase dynamics from its PCM.
 // A short RMS envelope is smoothed over several windows, with robust
 // within-recording normalization rather than a fixed microphone threshold.
@@ -278,11 +402,12 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
    <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#ba835d" stroke="#63331e" stroke-width="1.3"/>
   </g>
   <g data-vc="head">
-   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#c58a63" stroke="#67351f" stroke-width="1.35"/>
-   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#c58a63" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse data-vc="ear-left" cx="83" cy="52" rx="5.2" ry="6.8" fill="#c58a63" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse data-vc="ear-right" cx="124" cy="52" rx="5.2" ry="6.8" fill="#c58a63" stroke="#67351f" stroke-width="1.35"/>
    <path d="M82 42Q80 21 102 20Q124 20 126 41L124 58Q119 73 104 76Q89 73 83 57Z" fill="url(#vc-face)" stroke="#64341f" stroke-width="1.8"/>
    <path d="M83 47Q77 37 79 25Q82 13 98 13Q113 8 124 18Q132 28 125 44L121 34Q116 24 104 28Q94 26 85 37Z" fill="#9a9da6" stroke="#555963" stroke-width="2"/>
    <path d="M85 28Q92 16 103 18M104 18Q116 15 123 23M89 32Q97 24 104 26" fill="none" stroke="#e1e3e7" stroke-width="1.5"/>
+   <g data-vc="features">
    <path data-vc="brow-left" d="M89 43Q94 41 99 43" fill="none" stroke="#423c3b" stroke-width="3.25"/>
    <path data-vc="brow-right" d="M109 43Q115 41 120 43" fill="none" stroke="#423c3b" stroke-width="3.25"/>
    <ellipse data-vc="eye-left" cx="94" cy="49" rx="5" ry="2.8" fill="#efe0d3" stroke="#643721" stroke-width=".7"/>
@@ -292,6 +417,7 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
    <path data-vc="mouth" d="M96 64Q103 63 111 64Q104 66 96 64Z" fill="#542b24" stroke="#63332a" stroke-width="1.15"/>
    <path d="M94 69Q103 72 111 69" fill="none" stroke="#723e27" opacity=".75" stroke-width="1"/>
    <path d="M87 56Q89 59 93 59M119 59Q122 57 122 55" fill="none" stroke="#d8a17a" opacity=".45" stroke-width="1.3"/>
+   </g>
   </g>
   <path data-vc="free-edge" d="M134 89Q145 111 153 104" stroke="#090a0d" stroke-width="14" fill="none"/>
   <path data-vc="free-sleeve" d="M134 89Q145 111 153 104" stroke="#26282d" stroke-width="9.5" fill="none"/>
@@ -317,10 +443,10 @@ export class VirtualConductor{
     const savedSize=read("virtual-conductor-size",null);this.size=Number.isFinite(savedSize)&&savedSize>0?savedSize:null;
     this.raf=0;this.resize=()=>this.place();
   }
-  attach({button,cues,duration,time,playing,sync,file,recorded=()=>true}){
+  attach({button,cues,duration,time,playing,sync,file,recorded=()=>true,score,track}){
     this.detach();
     if(!button||!cues.length){if(button)button.hidden=true;return;}
-    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.duration=duration;this.time=time;this.playing=playing;this.recorded=recorded;this.file=file;this.dynamics=null;this.dynamicsStarted=false;
+    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.sections=ensembleEntranceCues(score,track,cues);this.duration=duration;this.time=time;this.playing=playing;this.recorded=recorded;this.file=file;this.dynamics=null;this.dynamicsStarted=false;
     button.hidden=false;button.onclick=()=>this.toggle();
     const el=this.el=document.createElement("div");
     el.className="virtual-conductor";el.id="virtual-conductor";
@@ -358,6 +484,11 @@ export class VirtualConductor{
     this.button.title=value?"Hide virtual conductor":"Show virtual conductor";
     if(value){this.place();this.refresh();this.loadDynamics();}
     else{cancelAnimationFrame(this.raf);this.raf=0;}
+  }
+  setEnsemble(score,track){
+    if(!this.el)return;
+    this.sections=ensembleEntranceCues(score,track,this.cues);
+    this.refresh();
   }
   loadDynamics(){
     if(!this.file||this.dynamicsStarted)return;
@@ -463,10 +594,16 @@ export class VirtualConductor{
     const cue=expressionPose(this.expressions,time),{entry,prepare,nod:entryNod,release,ending,cutoff}=cue;
     const invitation=entry*(1-.7*ending),relax=release*(1-entry);
     const lift=prepare*(1-.65*ending),finish=ending;
+    const section=orchestraGaze(this.sections,time);
+    // He faces the player, so the maestro's right is the viewer's left.
+    // Turn the face in perspective (not merely a sideways head tilt).
+    const attention=section.strength*(1-.88*invitation)*(1-.8*ending);
+    const yaw=-section.x*attention,upLook=section.depth*attention;
+    const sectionBreathe=attention*(1-.62*smooth(limit((time-(section.at??time)+.06)/.24,0,1)));
     // Ground the feet, bend the knees and lead with the shoulder. The head
     // counter-rotates and looks into the upcoming entrance, not at a fixed point.
-    const dx=(4*sway+3.5*faster-2.7*slower+3.7*invitation-2.2*relax)*(1-.45*soft)+7.5*side*soft,dy=(2.8*accent-3.1*breath+2.2*faster-2.8*slower-5.2*lift+5.2*entryNod+2*relax-4*finish+4*cutoff)*(1-.35*soft)+crouch;
-    const angle=(6*sway+10*faster-8*slower+6*invitation+5*entryNod-4*relax-5*finish)*(1-.55*soft)-9*side*soft-4*loud,rad=angle*Math.PI/180;
+    const dx=(4*sway+3.5*faster-2.7*slower+3.7*invitation-2.2*relax)*(1-.45*soft)+7.5*side*soft+2.8*yaw,dy=(2.8*accent-3.1*breath+2.2*faster-2.8*slower-5.2*lift+5.2*entryNod+2*relax-4*finish+4*cutoff)*(1-.35*soft)+crouch;
+    const angle=(6*sway+10*faster-8*slower+6*invitation+5*entryNod-4*relax-5*finish)*(1-.55*soft)-9*side*soft-4*loud-3*yaw,rad=angle*Math.PI/180;
     const bodyPoint=(a,b)=>{
       const u=a-103,v=(b-139)*torsoScale;
       return [103+dx+u*Math.cos(rad)-v*Math.sin(rad),139+dy+u*Math.sin(rad)+v*Math.cos(rad)];
@@ -476,19 +613,24 @@ export class VirtualConductor{
     const hipL=bodyPoint(88,137),hipR=bodyPoint(115,137);
     const legs=`M${hipL.join(" ")} L${83+dx*.55-4.5*soft*(1-.35*side)} ${153+dy*.16} L82 166 M${hipR.join(" ")} L${122+dx*.55+4.5*soft*(1+.35*side)} ${153+dy*.16} L127 166`;
     parts.legs.setAttribute("d",legs);parts["leg-seam"].setAttribute("d",legs);
-    const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff+5*soft-5*loud;
-    parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74)`);
+    const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff+5*soft-5*loud-5*upLook;
+    parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74) translate(${2.5*yaw} ${-2*upLook})`);
+    parts.features.setAttribute("transform",`translate(${7.8*yaw} ${-2.4*upLook}) translate(104 52) scale(${1-.13*Math.abs(yaw)} 1) translate(-104 -52)`);
+    parts["ear-left"].setAttribute("opacity",1-.68*Math.max(0,-yaw));
+    parts["ear-right"].setAttribute("opacity",1-.68*Math.max(0,yaw));
     // Focused brow, gaze and breath. Anticipatory lift for acceleration,
     // and a deliberate, wide-eyed invitation to linger for rallentando.
-    const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish+2.8*loud,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax+2.5*soft;
+    const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish+2.8*loud+1.8*sectionBreathe,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax+2.5*soft;
     parts["brow-left"].setAttribute("d",`M89 ${42-browLift} Q94 ${39.5-browLift} 99 ${42-browLift+knit}`);
     parts["brow-right"].setAttribute("d",`M109 ${42-browLift+knit} Q115 ${39.5-browLift} 120 ${42-browLift}`);
     const blinkPhase=((Math.max(0,time)+1.1)%5.8),blink=blinkPhase<.17?Math.sin(Math.PI*blinkPhase/.17):0;
     const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish+1.1*loud-.9*soft)*(1-.94*blink));
     for(const side of ["left","right"]){
       const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
-      eye.setAttribute("ry",aperture);pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation));
-      pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift);pupil.setAttribute("opacity",Math.max(.05,1-blink));
+      eye.setAttribute("ry",aperture);
+      eye.setAttribute("rx",5-1.45*Math.max(0,side==="left"?yaw:-yaw));
+      pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation)*(1-attention)+1.8*yaw);
+      pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift-1.0*upLook);pupil.setAttribute("opacity",Math.max(.05,1-blink));
     }
     const opening=Math.max(.35,.7+1.8*breath+2.1*slower+.9*faster+4.2*lift-1.4*entryNod-1.2*relax+2*finish-2.2*cutoff+1.7*loud-1.2*soft);
     const mouthTilt=.8*faster-.55*slower,smile=1.7*relax*(1-finish);
@@ -507,8 +649,8 @@ export class VirtualConductor{
     // Free hand: gather in and urge forward on acceleration; open the arm
     // and hold the palm up when the upcoming beats broaden. The approach
     // starts before the tempo changes and relaxes on the new beat.
-    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway+8*lift-7*entryNod-5*relax-12*cutoff-23*soft+12*loud,116,164);
-    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent-29*lift+9*entryNod+18*relax-17*finish+12*cutoff+11*soft-17*loud,48,147);
+    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway+8*lift-7*entryNod-5*relax-12*cutoff-23*soft+12*loud+10*yaw,116,164);
+    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent-29*lift+9*entryNod+18*relax-17*finish+12*cutoff+11*soft-17*loud-10*sectionBreathe-8*upLook,48,147);
     const elbowX=limit(mix(shoulder[0],fx,.55)+4+5*slower-11*soft+5*loud,119,168);
     const elbowY=mix(shoulder[1],fy,.5)+13-5*faster;
     const free=`M${shoulder.join(" ")} Q${elbowX} ${elbowY} ${fx} ${fy}`;
@@ -517,9 +659,13 @@ export class VirtualConductor{
     parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath-36*lift+34*entryNod+53*relax+55*cutoff+29*soft-24*loud})`);
     // The open hand visibly gathers into a rounded release/cutoff; the
     // fingers are extended invitingly before the soloist enters.
-    const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift+.55*soft-.4*loud,0,1);
+    const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift+.55*soft-.4*loud-.28*sectionBreathe,0,1);
     parts.palm.setAttribute("d",`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
     this.el.dataset.expression=cue.state;
+    this.el.dataset.sectionCue=section.labels.join(" / ");
+    this.el.dataset.sectionAt=section.at==null?"":section.at.toFixed(4);
+    this.el.dataset.sectionDirection=(section.x*attention).toFixed(4);
+    this.el.dataset.sectionElevation=upLook.toFixed(4);
     this.el.dataset.dynamics=dynamics.state;
     this.el.dataset.dynamicLevel=dynamics.level.toFixed(4);
     this.el.dataset.crouchSide=side.toFixed(4);

@@ -1,5 +1,5 @@
 import {readMusicFile,child,children,value} from "./musicxml-file.js";
-import {ensembleParts} from "./musicxml-score.js";
+import {ensembleParts} from "./musicxml-score.js?v=seating-1";
 import {clockFor,performanceOrder,timbre} from "./ensemble-score.js";
 import {timeline,barAt} from "./music.js";
 
@@ -22,7 +22,7 @@ export async function pairedScore({score,part,sync,title,instrument}){
   const order=performanceOrder(parts,sync);
   const chamber=parts.flatMap((p,i)=>Array.from({length:p.count},(_,j)=>({
     id:"part"+i+"s"+(j+1),part:i,staff:j+1,name:p.name+(p.count>1?" · "+(j+1):""),
-    short:staffAbbr(p.name,p.short),instrument:timbre(p)
+    short:staffAbbr(p.name,p.short),instrument:timbre(p),program:p.program
   })));
   const chosen=chamber.find(c=>c.part===part&&parts[part].voices.has(c.staff))??chamber.find(c=>c.part===part);
   const bars=order.map((index,i)=>{
@@ -32,7 +32,7 @@ export async function pairedScore({score,part,sync,title,instrument}){
     }));
     const chairs=chamber.map(c=>{
       const b=parts[c.part].bars[index];
-      return {notes:staffNotes(b,c.staff),clef:b?.clefs[c.staff]||"treble",fifths:b?.keys[c.staff]??b?.keys.all??0};
+      return {notes:staffNotes(b,c.staff),unpitched:(b?.unpitched??[]).filter(n=>n.staff===c.staff),clef:b?.clefs[c.staff]||"treble",fifths:b?.keys[c.staff]??b?.keys.all??0};
     });
     return {length,number:saved.num,meter:reference.meter,chairs,pageBreak:reference.pageBreak,
       systemBreak:reference.systemBreak,sourceIndex:index};
