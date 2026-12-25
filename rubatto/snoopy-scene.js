@@ -68,64 +68,99 @@ export function surfaceMesh(shape=ellipsoid,rows=28,cols=40){
 const VS=`
 attribute vec3 aPosition;
 attribute vec3 aNormal;
+attribute vec3 aTexCoord;
 uniform vec3 uCenter;
 uniform vec3 uScale;
 uniform mat3 uBasis;
 varying vec3 vNormal;
 varying vec3 vWorld;
 varying vec3 vLocal;
+varying vec3 vTextile;
 void main(){
   vec3 p=uCenter+uBasis*(aPosition*uScale);
-  vWorld=p;vLocal=aPosition;
+  vWorld=p;vLocal=aPosition;vTextile=aTexCoord*uScale;
   vNormal=normalize(uBasis*(aNormal/uScale));
   // Perspective camera in pixel-scale scene units, looking toward the stage.
   float d=440.0-p.z;
   gl_Position=vec4((p.x-88.0)*440.0/88.0*.94,(90.0-p.y)*440.0/90.0*.94,
     (690.0+100.0)/(690.0-100.0)*d-2.0*690.0*100.0/(690.0-100.0),d);
 }`;
+// Object-space fleece/felt texture. The tiny fibres are sampled in a
+// coordinate field that follows the geometry, including the bending limbs.
+// Broad diffuse light and a soft yarn sheen replace plastic highlights.
 const FS=`
-precision mediump float;
+precision highp float;
 varying vec3 vNormal;
 varying vec3 vWorld;
 varying vec3 vLocal;
+varying vec3 vTextile;
 uniform vec3 uColor;
 uniform float uRough;
 uniform float uOcclusion;
+uniform float uFabric;
+uniform float uDetail;
+float hash3(vec3 p){
+  p=fract(p*.1031);
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+}
+float noise3(vec3 p){
+  vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
+                 mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+                 mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
 void main(){
   vec3 n=normalize(vNormal),v=normalize(vec3(88.0,90.0,440.0)-vWorld);
   vec3 key=normalize(vec3(-0.52,-0.73,0.66));
   vec3 fill=normalize(vec3(0.7,-0.02,0.63));
   vec3 rim=normalize(vec3(0.45,-0.6,-0.8));
-  float k=max(dot(n,key),0.0),f=max(dot(n,fill),0.0),r=max(dot(n,rim),0.0);
-  // Broad warm studio key, cool bounce, soft edge/rim and gentle contact shade.
-  vec3 base=pow(uColor,vec3(2.2));
-  float sky=0.5-0.5*n.y;
-  vec3 ambient=mix(vec3(.12,.17,.24),vec3(.36,.39,.42),sky);
-  vec3 lit=ambient+vec3(1.04,.94,.80)*k*.91+vec3(.43,.57,.82)*f*.30+vec3(.63,.75,1.0)*r*.20;
+  float cloth=step(.5,uFabric),woven=step(2.5,uFabric)*(1.0-step(3.5,uFabric));
+  vec3 p=vTextile;
+  float nap=noise3(p*1.05);
+  float fibres=noise3(p*vec3(2.35,.69,2.05));
+  float tiny=noise3(p*3.45);
+  float yarn=.5+.5*sin(5.0*p.x+nap*.4)*sin(5.3*p.y+nap*.4);
+  float grain=mix(.56*nap+.44*fibres,.42*nap+.58*yarn,woven);
+  grain=mix(grain,.74*grain+.26*tiny,uDetail);
+  // Diffuse albedo variation is the softly uneven textile pile, not gloss.
+  float texture=1.0+cloth*(.34*(grain-.5)+.08*(nap-.5));
+  vec3 base=pow(uColor,vec3(2.2))*texture;
+  float d=dot(n,key),k=mix(max(d,0.0),max((d+.27)/1.27,0.0),cloth);
+  float f=max(dot(n,fill),0.0),r=max(dot(n,rim),0.0);
+  float sky=.5-.5*n.y;
+  vec3 ambient=mix(vec3(.15,.18,.23),vec3(.37,.38,.39),sky);
+  vec3 lit=ambient+vec3(1.04,.95,.84)*k*.76+vec3(.49,.57,.73)*f*.24+vec3(.66,.75,.91)*r*.16;
   float specPow=mix(118.0,12.0,uRough);
-  float spec=pow(max(dot(n,normalize(key+v)),0.0),specPow)*mix(.74,.12,uRough);
-  float broad=pow(max(dot(n,normalize(fill+v)),0.0),mix(42.0,7.0,uRough))*.095;
-  float edge=pow(1.0-max(dot(n,v),0.0),4.0)*(.075+.055*sky);
+  float spec=pow(max(dot(n,normalize(key+v)),0.0),specPow)*mix(.74,.12,uRough)*(1.0-cloth);
+  float broad=pow(max(dot(n,normalize(fill+v)),0.0),mix(42.0,7.0,uRough))*.095*(1.0-cloth);
+  // Velvet/fleece has diffuse, grazing-angle light scattered by short
+  // fibres. This is broad, subdued and tinted by the textile's own color.
+  float fuzz=pow(1.0-max(dot(n,v),0.0),2.25)*cloth*(.055+.06*grain);
   float contact=1.0-uOcclusion*clamp((vLocal.y+.22)*.45,0.0,.8);
-  vec3 c=base*lit*contact + spec*vec3(1.0,.97,.92)+broad*vec3(.72,.83,1.0)+edge*vec3(.68,.76,.91);
-  // Filmic highlight shoulder without turning the white fur gray.
-  c=c/(.84+.39*c);
+  vec3 c=base*lit*contact+spec*vec3(1.0,.97,.92)+broad*vec3(.72,.83,1.0);
+  c+=fuzz*(base*.28+vec3(.035,.039,.048));
+  // The dyed black felt ears and nose have subtle matte nap rather than
+  // a white specular dot; the tie is a woven blue textile.
+  c=c/(.89+.32*c);
   gl_FragColor=vec4(pow(clamp(c,0.0,1.0),vec3(1.0/2.2)),1.0);
 }`;
-const materials={
-  fur:{color:[.98,.975,.95],rough:.82,ao:.09},
-  muzzle:{color:[1,.99,.965],rough:.72,ao:.06},
-  paw:{color:[.97,.97,.94],rough:.75,ao:.11},
-  ear:{color:[.075,.082,.105],rough:.52,ao:.15},
-  mark:{color:[.064,.07,.09],rough:.73,ao:.08},
-  nose:{color:[.035,.040,.057],rough:.18,ao:.05},
-  eye:{color:[.028,.03,.041],rough:.29,ao:.01},
-  mouth:{color:[.105,.10,.12],rough:.78,ao:.03},
-  blue:{color:[.075,.34,.79],rough:.34,ao:.10},
-  knot:{color:[.13,.43,.93],rough:.32,ao:.04},
-  baton:{color:[.93,.85,.64],rough:.48,ao:0},
-  handle:{color:[.33,.20,.10],rough:.60,ao:0}
-};
+export const snoopyMaterials=Object.freeze({
+  fur:{color:[.945,.938,.91],rough:1,ao:.10,fabric:1},
+  muzzle:{color:[.96,.95,.925],rough:1,ao:.08,fabric:1},
+  paw:{color:[.93,.923,.897],rough:1,ao:.12,fabric:1},
+  ear:{color:[.135,.137,.154],rough:1,ao:.16,fabric:2},
+  mark:{color:[.118,.12,.135],rough:1,ao:.11,fabric:2},
+  nose:{color:[.103,.104,.119],rough:1,ao:.11,fabric:2},
+  eye:{color:[.060,.058,.066],rough:1,ao:.02,fabric:4},
+  mouth:{color:[.12,.111,.117],rough:1,ao:.04,fabric:4},
+  blue:{color:[.09,.32,.67],rough:1,ao:.12,fabric:3},
+  knot:{color:[.12,.39,.76],rough:1,ao:.05,fabric:3},
+  baton:{color:[.88,.81,.63],rough:.88,ao:0,fabric:0},
+  handle:{color:[.32,.22,.13],rough:.96,ao:0,fabric:0}
+});
+const materials=snoopyMaterials;
 function shader(gl,type,src){
   const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){const msg=gl.getShaderInfoLog(sh);gl.deleteShader(sh);throw Error(msg)}
@@ -139,7 +174,7 @@ function program(gl){
 }
 function upload(gl,data){
   const buffer=(target,array)=>{const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,array,gl.STATIC_DRAW);return b};
-  return {vertices:buffer(gl.ARRAY_BUFFER,data.positions),normals:buffer(gl.ARRAY_BUFFER,data.normals),indices:buffer(gl.ELEMENT_ARRAY_BUFFER,data.indices),count:data.indices.length};
+  return {vertices:buffer(gl.ARRAY_BUFFER,data.positions),normals:buffer(gl.ARRAY_BUFFER,data.normals),tex:buffer(gl.ARRAY_BUFFER,data.positions),indices:buffer(gl.ELEMENT_ARRAY_BUFFER,data.indices),count:data.indices.length};
 }
 function boneBasis(a,b){
   const y=norm(sub(b,a)),x=norm(cross(y,Math.abs(y[2])>.95?[1,0,0]:[0,0,1])),z=norm(cross(x,y));
@@ -162,15 +197,15 @@ export class SnoopyScene{
     this.body=upload(gl,surfaceMesh(pearBody,32,44));this.bow=upload(gl,surfaceMesh(bowWing));
     this.tubeMesh=upload(gl,surfaceMesh(ellipsoid,18,14));
     this.meshes=[this.sphere,this.head,this.ear,this.body,this.bow,this.tubeMesh];
-    this.a={position:gl.getAttribLocation(this.program,"aPosition"),normal:gl.getAttribLocation(this.program,"aNormal")};
-    this.u={};for(const name of ["Center","Scale","Basis","Color","Rough","Occlusion"])this.u[name]=gl.getUniformLocation(this.program,"u"+name);
+    this.a={position:gl.getAttribLocation(this.program,"aPosition"),normal:gl.getAttribLocation(this.program,"aNormal"),tex:gl.getAttribLocation(this.program,"aTexCoord")};
+    this.u={};for(const name of ["Center","Scale","Basis","Color","Rough","Occlusion","Fabric","Detail"])this.u[name]=gl.getUniformLocation(this.program,"u"+name);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
     this.lost=e=>{e.preventDefault();onLost?.()};canvas.addEventListener("webglcontextlost",this.lost);
   }
   dispose(){
     const gl=this.gl;if(!gl)return;
     this.canvas.removeEventListener("webglcontextlost",this.lost);
-    for(const mesh of this.meshes){gl.deleteBuffer(mesh.vertices);gl.deleteBuffer(mesh.normals);gl.deleteBuffer(mesh.indices)}
+    for(const mesh of this.meshes){gl.deleteBuffer(mesh.vertices);gl.deleteBuffer(mesh.normals);gl.deleteBuffer(mesh.tex);gl.deleteBuffer(mesh.indices)}
     gl.deleteProgram(this.program);this.canvas.remove();this.gl=null;
     // Explicitly release the browser's limited context pool when switching.
     gl.getExtension("WEBGL_lose_context")?.loseContext();
@@ -180,10 +215,11 @@ export class SnoopyScene{
     if(this.bound!==mesh){
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vertices);gl.enableVertexAttribArray(a.position);gl.vertexAttribPointer(a.position,3,gl.FLOAT,false,0,0);
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.normals);gl.enableVertexAttribArray(a.normal);gl.vertexAttribPointer(a.normal,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.tex);gl.enableVertexAttribArray(a.tex);gl.vertexAttribPointer(a.tex,3,gl.FLOAT,false,0,0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);this.bound=mesh;
     }
     gl.uniform3fv(u.Center,center);gl.uniform3fv(u.Scale,size);gl.uniformMatrix3fv(u.Basis,false,basis);
-    gl.uniform3fv(u.Color,mat.color);gl.uniform1f(u.Rough,mat.rough);gl.uniform1f(u.Occlusion,mat.ao);
+    gl.uniform3fv(u.Color,mat.color);gl.uniform1f(u.Rough,mat.rough);gl.uniform1f(u.Occlusion,mat.ao);gl.uniform1f(u.Fabric,mat.fabric??0);gl.uniform1f(u.Detail,this.detail??0);
     gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
   }
   bone(a,b,r,mat=materials.fur,depth=r){
@@ -195,7 +231,8 @@ export class SnoopyScene{
   // A tapered tube runs along the same animated shoulder/elbow/wrist
   // control points used by the baton rig, with organic rounded ends.
   tube(a,b,c,radii,mat){
-    const rows=18,cols=14,positions=[],normals=[],indices=[];
+    const rows=18,cols=14,positions=[],normals=[],tex=[],indices=[];
+    const materialLength=(Math.hypot(...sub(b,a))+Math.hypot(...sub(c,b)))*.92;
     for(let i=0;i<=rows;i++){
       const t=i/rows,u=1-t;
       const p=add(add(scale(a,u*u),scale(b,2*u*t)),scale(c,t*t));
@@ -206,12 +243,14 @@ export class SnoopyScene{
         const angle=2*Math.PI*j/cols,normal=norm(add(scale(x,Math.cos(angle)),scale(z,Math.sin(angle))));
         const point=add(p,scale(normal,radius));
         positions.push(...point);normals.push(...(i===0?scale(tangent,-1):i===rows?tangent:normal));
+        const materialRadius=radii[0]*(1-t)+radii[1]*t;tex.push(materialRadius*Math.cos(angle),t*materialLength,materialRadius*Math.sin(angle));
         if(i<rows&&j<cols){const k=i*(cols+1)+j,l=k+cols+1;indices.push(k,l,k+1,k+1,l,l+1);}
       }
     }
     const gl=this.gl,m=this.tubeMesh;
     gl.bindBuffer(gl.ARRAY_BUFFER,m.vertices);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,m.normals);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(normals),gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.tex);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tex),gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.DYNAMIC_DRAW);
     m.count=indices.length;this.bound=null;this.ell([0,0,0],[1,1,1],mat,I,m);
   }
@@ -223,6 +262,7 @@ export class SnoopyScene{
     const rect=this.canvas.getBoundingClientRect(),dpr=clamp(devicePixelRatio||1,1,3);
     const w=clamp(Math.round(rect.width*dpr*1.4),64,1024),h=clamp(Math.round(rect.height*dpr*1.4),64,1024);
     if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+    this.detail=clamp((rect.width-120)/190,0,1);
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);this.bound=null;
     const {angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,blink,opening,smile,nod,entryNod,tip}=p;
     const bodyRot=mm(rz(rad(angle*.73)),mm(rx(.13*soft-.07*loud),ry(.19*yaw)));
