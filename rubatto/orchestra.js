@@ -6,7 +6,7 @@ import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 
 const panel=`
 <div class="page-head orch-top">
-  <div><h1>Ensemble OR</h1><p id="orch-intro"><strong>Web edition.</strong> Bring your own MP3 and matching MusicXML (MXL), or try a sample below. Audio processing stays on this device; saved pairs are stored in this browser. <a href="#library">Browse repertoire</a> for score practice.</p></div>
+  <div><h1>Virtual Ensemble</h1><p id="orch-intro"><strong>Web edition.</strong> Bring your own MP3 and matching MusicXML (MXL), or try a sample below. Audio processing stays on this device; saved pairs are stored in this browser. <a href="#library">Browse repertoire</a> for score practice.</p></div>
   <div class="orch-actions">
     <button class="btn" id="orch-switch" hidden>Return to Note Surgeon</button>
     <a class="btn" href="#import">Import score only</a><button class="btn" id="orch-open">Open MP3 or rehearsal</button>
@@ -15,7 +15,7 @@ const panel=`
 </div>
 <p id="orch-loading" role="status" hidden>Opening the score and recording…</p>
 <p id="orch-error" role="alert" hidden></p>
-<section class="orch-deck" aria-label="Ensemble OR rehearsal" hidden>
+<section class="orch-deck" aria-label="Virtual Ensemble rehearsal" hidden>
   <div class="orch-copy">
     <div class="orch-actions"><span class="orch-kicker" id="orch-instrument"></span>
       <a class="btn" id="orch-score" hidden>Download MXL</a><button class="btn" id="orch-save">Save rehearsal</button></div>
