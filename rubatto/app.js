@@ -1,10 +1,11 @@
 import {pairedTimeline} from "./paired-score.js";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-2";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=home-1";
+import {createOrchestra} from "./orchestra.js?v=baton-2";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -109,8 +110,9 @@ let micWasUsable=false;
 const motionRehearsal=new MotionRehearsal(gestures,()=>phone.phase==="streaming"&&
   (player.inputSource==="mac"||phoneMic.ready(performance.now()))&&
   !!(phone.samples.sensors.gyro.latest||phone.samples.sensors.accel.latest));
+const visualConductor=new VirtualConductor(read,write);
 const orchestra=createOrchestra({
-  sound,onSaved:loadPairs,onPair:openPairedScore,onEdit:editPairedRehearsal,source:()=>player.inputSource,phoneReady:()=>phoneMic.ready(performance.now()),
+  visualConductor,sound,onSaved:loadPairs,onPair:openPairedScore,onEdit:editPairedRehearsal,source:()=>player.inputSource,phoneReady:()=>phoneMic.ready(performance.now()),
   connected:()=>phone.phase==="streaming"
 });
 const phone=new PhoneMotion({bluetooth:navigator.bluetooth,secure:window.isSecureContext,
@@ -194,7 +196,7 @@ function persist(){if(score&&prefs){prefs.position=player.position||0;prefs.play
 function stop(){orchestra.pause();attempt++;busy=false;player.stop();persist();if(page==="score")controls();}
 function releaseURLs(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
 function route(){
-  leaveImport?.();leaveImport=null;stop();dialogs.close();observer?.disconnect();releaseURLs();routeId++;query="";instrument="";
+  leaveImport?.();leaveImport=null;visualConductor.detach();stop();dialogs.close();observer?.disconnect();releaseURLs();routeId++;query="";instrument="";
   restoreFocusControls();document.body.classList.remove("focus-mode");setDrawer(false);
   if(rehearsal){
     rehearsal.audio.dispose();tracks.delete(score.id);
@@ -390,13 +392,14 @@ function reader(){
       <span id="memory-status" role="status" hidden></span><button class="text-btn" data-act="practice-memory" hidden>${icon("info",14)} Practice memory</button>
     </div>
     ${warning?`<p class="repeat-warning" role="status">${esc(warning)}</p>`:""}
-    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels">${noteHighlightPicker}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
+    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels">${noteHighlightPicker}${s.paired?'<button type="button" class="btn" id="virtual-conductor-toggle" aria-pressed="true" title="Show or hide virtual conductor">Conductor</button>':""}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
     <div class="transport" role="region" aria-label="Playback controls"><div class="transport-row"><div class="transport-main"><button class="icon-btn" data-act="restart" aria-label="Return to start" title="Return to start">${icon("start",16)}</button><button class="btn primary play-btn" data-act="play" id="play"></button><button class="btn record" data-act="record" id="record"></button><div class="readout"><strong id="bar"></strong><small id="time"></small></div></div><div class="transport-more"><div class="tempo-box"><button data-act="slower" aria-label="Decrease tempo">${icon("minus",13)}</button><button data-act="tempo" id="tempo-btn" title="Set tempo"></button><button data-act="faster" aria-label="Increase tempo">${icon("plus",13)}</button></div><button class="btn" data-act="loop" id="loop-btn">${icon("loop",15)} Loop</button><button class="icon-btn" data-act="click" id="click-btn" aria-label="Metronome click" title="Metronome click">${icon("metronome",16)}</button></div></div>
     <div class="feedback" id="feedback" hidden>
       <div class="sensitivity-control"><div class="sensitivity-label"><label for="tempo-sensitivity">Tempo sensitivity</label><output id="sensitivity-value" for="tempo-sensitivity"></output></div>
         <div class="sensitivity-range"><span>Hold tempo</span><input id="tempo-sensitivity" type="range" min="0" max="100" step="1" title="50% gives the original response"><span>Follow closely</span></div>
       </div><div class="follow-readings"><span id="follow-status"></span><strong id="pitch-report"></strong></div>
     </div></div></div>`;
+  if(s.paired)visualConductor.attach({button:$("#virtual-conductor-toggle"),cues:scoreBeatCues(s,player.track),duration:player.track.sync.duration,time:()=>player.running?player.positionAt(sound.ctx.currentTime)/player.track.scale:player.position/player.track.scale,playing:()=>player.running});
   bindRehearsal({score,player,prefs,seek,seekTime:seekSeconds,setTempo,source:selectSource,persist});
   bindNoteHighlight($("#note-highlight-color"),document.documentElement);
   $("#score-view").onchange=e=>setScoreView(e.target.value);
@@ -516,7 +519,7 @@ function setFocus(on){
       ["#phone-open","#focus-input-tools"],[".audio-setup","#focus-input-tools"],["#instruments-open","#focus-input-tools"],
       ["#follower-options","#focus-follow-panel"],["#feedback","#focus-follow-panel"],
       [".transport","#focus-playback-tools"],["#theme-toggle",".focus-layout-tools"],
-      ["#fullscreen-toggle",".focus-layout-tools"]
+      ["#fullscreen-toggle",".focus-layout-tools"],["#virtual-conductor-toggle",".focus-layout-tools"]
     ])moveFocusControl(selector,parent);
     toolbar.hidden=false;
     document.body.classList.add("focus-mode");
@@ -531,6 +534,7 @@ function setFocus(on){
   }
   toggle.setAttribute("aria-pressed",on);
   $("#focus-page-count").hidden=!on;
+  visualConductor.place();
 }
 function draw(force=false){
   const el=$("#staves");if(!el||!score)return;
@@ -630,6 +634,7 @@ function onFrame(at,force=false){
   if(!score||!$("#bar"))return;const track=player.track,playBars=track.playBars??track.bars,bar=playBars[barAt(playBars,at)],i=bar.scoreIndex??bar.index;
   showFocusPage(i);
   rehearsalFrame(score,player,prefs,at,i);
+  visualConductor.refresh();
   if(i!==activeBar||force){$(".measure.current")?.classList.remove("current");const el=$(`[data-measure="${i}"]`);el?.classList.add("current");
     if(!inFocus()&&el&&(player.running||player.armed)&&activeBar>=0&&i!==activeBar&&!$("#pair-seek")?.matches(":active")){const r=el.getBoundingClientRect(),lim=$(".transport").getBoundingClientRect().top;if(r.bottom>lim||r.top<6)el.scrollIntoView({block:"center",behavior:"instant"});}
     activeBar=i;$("#bar").textContent="Measure "+(score.paired?score.bars[i].number:i+1)+" / "+track.bars.length;}

@@ -1,6 +1,7 @@
 import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js?v=repertoire-4";
 import {clamp,durationText,pitchName} from "./music.js";
 import {Conductor,floorAt} from "./conductor.js";
+import {mappedBeatCues} from "./virtual-conductor.js?v=baton-2";
 import {EnsemblePlayer,prepareEnsemble} from "./ensemble-playback.js";
 import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 
@@ -27,7 +28,7 @@ const panel=`
     </div>
     <div class="orch-actions">
       <button class="btn primary" id="orch-play">Play</button>
-      <button class="btn" id="orch-start">Restart</button>
+      <button class="btn" id="orch-start">Restart</button><button type="button" class="btn" id="orch-visual-conductor" aria-pressed="true" hidden>Conductor</button>
       <label id="orch-bars">Go to measure <select id="orch-bar"></select></label>
       <span id="orch-next"></span>
     </div>
@@ -67,7 +68,7 @@ const panel=`
   </div>
 </section>`;
 
-export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPair,onEdit}){
+export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPair,onEdit,visualConductor}){
   const url=document.querySelector('meta[name="rubatto-tool"]')?.content;
   const tool=url?new URL(url,document.baseURI):null;
   const recording=new Audio();
@@ -134,8 +135,8 @@ export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPai
   function show(prepare){
     el("loading").hidden=true;
     preparing=prepare||!track;
-    if(preparing){pause();cancelSource()}
-    else silenceEditor();
+    if(preparing){pause();cancelSource();visualConductor?.detach()}
+    else {silenceEditor();visualConductor?.attach({button:el("visual-conductor"),cues:mappedBeatCues(track.sync),duration:track.sync?.duration,time:()=>media.currentTime,playing:()=>running});}
     root.querySelector(".orch-deck").hidden=preparing;
     el("intro").hidden=!preparing;
     el("switch").hidden=!track||!tool;
@@ -340,7 +341,7 @@ export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPai
   }
   function refresh(){
     if(!track||!visible||preparing)return;
-    const at=media.currentTime,t=now();
+    const at=media.currentTime,t=now();visualConductor?.refresh();
     if(running){
       const rate=conductor.rate(t,media.playbackRate,t-previous);
       if(Math.abs(rate-media.playbackRate)>.0005)media.playbackRate=rate;
@@ -406,7 +407,7 @@ export function createOrchestra({sound,source,phoneReady,connected,onSaved,onPai
     show(prepare||preparing);clock=setInterval(refresh,60);
     return ()=>{
       clearInterval(clock);cancelRead();cancelSource();
-      pause();silenceEditor();visible=false;root.hidden=true;main.hidden=false;
+      pause();visualConductor?.detach();silenceEditor();visible=false;root.hidden=true;main.hidden=false;
     };
   }
   return {mount,active,pause,motion,note,reset,openLibrary,open};
