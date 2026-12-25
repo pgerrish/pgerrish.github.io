@@ -1,11 +1,11 @@
 import {pairedTimeline} from "./paired-score.js";
-import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-5";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=maestro-6";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=baton-5";
+import {createOrchestra} from "./orchestra.js?v=maestro-6";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -36,7 +36,7 @@ const scores=starter.pieces,builtInIds=new Set(scores.map(s=>s.id));
 const hidden=new Set(read("hidden-built-ins",[]).filter(id=>builtInIds.has(id)));
 const visible=s=>s&&!hidden.has(s.id);
 const byId=new Map(scores.map(s=>[s.id,s])),tracks=new Map(scores.map(s=>[s.id,timeline(s)]));
-const saved=new Set(read("saved",[])),recent=read("recent",[]),screenNames={orchestra:"Virtual Ensemble",library:"Music Library",saved:"Saved scores",recordings:"Recordings",import:"Import score"};
+const saved=new Set(read("saved",[])),recent=read("recent",[]),screenNames={orchestra:"Ensemble Design",library:"Music Library",saved:"Saved scores",recordings:"Recordings",import:"Import score"};
 const sound=new Sound();sound.volume=clamp(Number(read("output",.82)),0,1);sound.guide=clamp(Number(read("guide",.76)),0,1);
 const practiceMemory=new PracticeMemory();
 let algorithm=read("follow-algorithm","classic")==="neural"?"neural":"classic";
@@ -178,7 +178,7 @@ function setDrawer(open){document.body.classList.toggle("drawer-open",open);$(".
 function sidebar(){
   const nav=(key,name,sym)=>{const active=key===page||((page==="score"||page==="import")&&key==="library");return `<a class="nav-link ${active?"active":""}" href="#${key}" ${active?'aria-current="page"':""}>${icon(sym)}<span>${name}</span>${key==="saved"&&saved.size?`<small>${saved.size}</small>`:""}</a>`;};
   const rec=recent.filter(id=>visible(byId.get(id))).slice(0,3);
-  $("#sidebar").innerHTML=`<a href="#orchestra" class="brand" aria-label="Rubatto home">${logo}<span>Rubatto</span></a><div class="side-scroll"><nav class="nav-group" aria-label="Workspace"><div class="nav-label">Workspace</div>${nav("orchestra","Virtual Ensemble","headphones")}${nav("library","Music Library","library")}${nav("saved","Saved scores","bookmark")}${nav("recordings","Recordings","recordings")}</nav><nav class="nav-group" aria-label="Practice tools"><div class="nav-label">Practice tools</div><button class="nav-link" data-act="tuner">${icon("tuner")} Tuner</button><button class="nav-link" data-act="metronome">${icon("metronome")} Metronome</button></nav>${rec.length?`<nav class="nav-group" aria-label="Recently opened"><div class="nav-label">Recently opened</div>${rec.map(id=>`<a class="nav-link recent-link" href="${link(id)}">${icon("book",15)} ${esc(byId.get(id).title)}</a>`).join("")}</nav>`:""}</div><div class="profile"><span class="avatar">PG</span><div><strong>Blue Tie Music®</strong><small>Created by Philip J Gerrish</small></div></div>`;
+  $("#sidebar").innerHTML=`<a href="#orchestra" class="brand" aria-label="Rubatto home">${logo}<span>Rubatto</span></a><div class="side-scroll"><nav class="nav-group" aria-label="Workspace"><div class="nav-label">Workspace</div>${nav("orchestra","Ensemble Design","headphones")}${nav("library","Music Library","library")}${nav("saved","Saved scores","bookmark")}${nav("recordings","Recordings","recordings")}</nav><nav class="nav-group" aria-label="Practice tools"><div class="nav-label">Practice tools</div><button class="nav-link" data-act="tuner">${icon("tuner")} Tuner</button><button class="nav-link" data-act="metronome">${icon("metronome")} Metronome</button></nav>${rec.length?`<nav class="nav-group" aria-label="Recently opened"><div class="nav-label">Recently opened</div>${rec.map(id=>`<a class="nav-link recent-link" href="${link(id)}">${icon("book",15)} ${esc(byId.get(id).title)}</a>`).join("")}</nav>`:""}</div><div class="profile"><span class="avatar">PG</span><div><strong>Blue Tie Music®</strong><small>Created by Philip J Gerrish</small></div></div>`;
 }
 function preferences(s){
   const p=read("score-"+s.id,{})||{},n=s.bars.length,from=clamp(Number(p.from)||1,1,n);
@@ -336,7 +336,7 @@ async function loadPairs(){
 }
 function library(){
   const all=page==="library";
-  main.innerHTML=`<div class="page-head"><div><h1>${screenNames[page]}</h1><p>${all?"Choose a piece to rehearse. Score + MP3 pairs are saved in this browser; download a rehearsal backup to keep them outside browser storage.":"The scores you’ve bookmarked for practice."}</p></div><div class="library-actions">${all?'<a class="btn primary" href="#orchestra">Virtual Ensemble</a><button type="button" class="btn" data-act="manage-library">Manage library</button>':""}<label class="search-box">${icon("search",16)}<input id="search" type="search" placeholder="Search scores..." aria-label="Search scores by title or composer" autocomplete="off"><kbd>/</kbd></label></div></div>${all?feature():""}
+  main.innerHTML=`<div class="page-head"><div><h1>${screenNames[page]}</h1><p>${all?"Choose a piece to rehearse. Score + MP3 pairs are saved in this browser; download a rehearsal backup to keep them outside browser storage.":"The scores you’ve bookmarked for practice."}</p></div><div class="library-actions">${all?'<a class="btn primary" href="#orchestra">Ensemble Design</a><button type="button" class="btn" data-act="manage-library">Manage library</button>':""}<label class="search-box">${icon("search",16)}<input id="search" type="search" placeholder="Search scores..." aria-label="Search scores by title or composer" autocomplete="off"><kbd>/</kbd></label></div></div>${all?feature():""}
   <section class="browse" aria-labelledby="browse-title"><div class="section-head"><div class="section-title"><h2 id="browse-title">${all?"Browse repertoire":"Your scores"}</h2><span class="count" id="score-count"></span></div><div class="browse-tools"><label class="select-wrap">${icon("sliders",15)}<select id="instrument" aria-label="Filter by instrument"></select>${icon("chevron",13)}</label><div class="segment" aria-label="Score layout"><button data-act="grid" aria-label="Grid view" title="Grid view">${icon("grid",15)}</button><button data-act="list" aria-label="List view" title="List view">${icon("list",15)}</button></div></div></div><div class="cards" id="cards"></div></section>`;
   loadPairs();
   $("#search").oninput=e=>{query=e.target.value;cards();};$("#instrument").onchange=e=>{instrument=e.target.value;cards();};refreshRepertoire();
@@ -362,7 +362,7 @@ function cards(){
         <div class="card-meta">${icon("note",14)} ${labelInstrument(s)} <span class="card-time" aria-label="Playback duration">${icon("clock",13)} ${durationText(duration)}</span>${remove}</div>
       </div></article>`;
   }).join("")||
-    (!saved.size&&page==="saved"?empty("bookmark","Keep a score close","Use the bookmark on any score to save it here.",'<a class="btn" href="#library">Browse music library</a>'):!query&&!instrument&&page==="library"?empty("book","Your repertoire is empty","Import a score and recording or open a saved rehearsal.",'<a class="btn" href="#orchestra">Open Virtual Ensemble</a>'):empty("search","No matching scores","Try another title, composer, or instrument.",'<button class="btn" data-act="clear">Clear filters</button>'));
+    (!saved.size&&page==="saved"?empty("bookmark","Keep a score close","Use the bookmark on any score to save it here.",'<a class="btn" href="#library">Browse music library</a>'):!query&&!instrument&&page==="library"?empty("book","Your repertoire is empty","Import a score and recording or open a saved rehearsal.",'<a class="btn" href="#orchestra">Open Ensemble Design</a>'):empty("search","No matching scores","Try another title, composer, or instrument.",'<button class="btn" data-act="clear">Clear filters</button>'));
 }
 function mark(id){
   if(!byId.has(id)&&!pairs.some(s=>s.id===id)&&!(score?.pairId&&score.id===id))return;if(saved.has(id))saved.delete(id);else saved.add(id);const durable=write("saved",[...saved]);sidebar();
@@ -688,7 +688,7 @@ function seek(i,at=player.position||0){const b=playbackBar(tracks.get(score.id),
 }
 async function recordings(){
   const v=routeId;const list=await listTakes();if(v!==routeId||page!=="recordings")return;takes=list;releaseURLs();
-  main.innerHTML=`<div class="page-head"><div><h1>Recordings</h1><p>Listen back to practice takes saved in this browser.</p></div><a class="btn" href="#orchestra">Virtual Ensemble</a><button type="button" class="btn" data-act="choose-recording-score">Import recording</button></div><div class="take-list">${list.length?list.map(t=>{
+  main.innerHTML=`<div class="page-head"><div><h1>Recordings</h1><p>Listen back to practice takes saved in this browser.</p></div><a class="btn" href="#orchestra">Ensemble Design</a><button type="button" class="btn" data-act="choose-recording-score">Import recording</button></div><div class="take-list">${list.length?list.map(t=>{
     const url=URL.createObjectURL(t.blob);urls.push(url);const date=new Date(t.created).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     return `<article class="take"><img src="${esc(coverFor(byId.get(t.scoreId)))}" alt=""><div class="take-info"><h3>${esc(t.title)}</h3><p>${esc(date)} · ${durationText(t.seconds)} · ${t.tempo} BPM</p></div><audio controls preload="metadata" src="${url}" aria-label="Play recording of ${esc(t.title)}"></audio><a class="icon-btn" href="${url}" download="${esc(t.title)}-${t.created}.${t.blob.type.includes("mp4")?"m4a":t.blob.type.includes("ogg")?"ogg":"webm"}" aria-label="Download recording" title="Download recording">${icon("down",16)}</a><button class="icon-btn" data-act="delete" data-id="${esc(t.id)}" aria-label="Delete recording" title="Delete recording">${icon("trash",16)}</button></article>`;}).join(""):empty("recordings","Your first take starts at the score","Open a score and press Record to capture your solo and the piano together.",'<a class="btn" href="#library">Open music library</a>')}</div>`;
 }
