@@ -1104,3 +1104,147 @@ export class FannyScene extends MustachedMaestroScene{
     return true;
   }
 }
+
+// Bobinsky: an eccentric, tall blue-grey conductor with long spindly limbs,
+// a rounded belly, mustard rib knit singlet, purple shorts and black boots.
+// The original sculpt is procedural, with exaggerated facial features.
+export const bobinskyMaterials=Object.freeze({
+  ...beethovenMaterials,
+  skin:{color:[.44,.65,.69],rough:1,fabric:1,ao:.08},
+  chin:{color:[.40,.60,.65],rough:1,fabric:1,ao:.08},
+  shadow:{color:[.25,.40,.45],rough:1,fabric:1,ao:.12},
+  eyelid:{color:[.27,.47,.52],rough:1,fabric:1,ao:.12},
+  hair:{color:[.083,.078,.071],rough:1,fabric:2,ao:.08},
+  hairLight:{color:[.19,.17,.14],rough:1,fabric:2,ao:.08},
+  knit:{color:[.85,.70,.42],rough:1,fabric:3,ao:.10},
+  knitDark:{color:[.64,.49,.26],rough:1,fabric:3,ao:.12},
+  shorts:{color:[.30,.24,.53],rough:1,fabric:3,ao:.12},
+  boot:{color:[.067,.073,.078],rough:.92,fabric:3,ao:.14},
+  sole:{color:[.035,.038,.04],rough:1,fabric:0,ao:.16},
+  patch:{color:[.86,.52,.265],rough:1,fabric:3,ao:.08},
+  medal:{color:[.765,.56,.24],rough:.68,fabric:0,ao:.06},
+  stitch:{color:[.22,.31,.34],rough:1,fabric:4,ao:.08},
+  lips:{color:[.082,.13,.14],rough:1,fabric:1,ao:.14},
+  sclera:{color:[.96,.935,.83],rough:.80,fabric:0,ao:.09},
+  iris:{color:[.18,.105,.06],rough:.7,fabric:0,ao:.05}
+});
+export function bobinskyHead(x,y,z){
+  const jaw=.35*Math.exp(-(((y-.57)/.42)**2));
+  const taper=.25*Math.max(0,-y);
+  return [x*(.84+jaw-taper),y+.05*Math.max(0,y),z*(1+.23*Math.max(0,y))+.12*Math.max(0,y)];
+}
+const bobHeadSize=[12.9,21.4,13.6];
+function bobFace(x,y){return bobinskyHead(x,y,Math.sqrt(Math.max(.003,1-x*x-y*y))).map((v,i)=>v*bobHeadSize[i]);}
+// Ribbed singlet covers the round belly except for the little exposed strip.
+export function bobinskyTankPoint(u,v){
+  const a=2*Math.PI*v,y=-.79+1.38*u,r=Math.sqrt(1-y*y)*1.023;
+  const ribs=1+.017*Math.cos(32*a)+.004*Math.cos(64*a);
+  return [26*r*ribs*Math.sin(a),25*y*1.014,16*r*ribs*Math.cos(a)];
+}
+export class BobinskyScene extends MustachedMaestroScene{
+  constructor(canvas,onLost){
+    super(canvas,onLost);const gl=this.gl;
+    this.bobHead=upload(gl,surfaceMesh(bobinskyHead,36,52));
+    this.tank=upload(gl,sampledMesh(bobinskyTankPoint,32,112));
+    this.meshes.push(this.bobHead,this.tank);
+  }
+  draw(p){
+    const gl=this.gl;if(!gl||gl.isContextLost())return false;
+    const rect=this.canvas.getBoundingClientRect(),dpr=clamp(devicePixelRatio||1,1,3);
+    const w=clamp(Math.round(rect.width*dpr*1.4),64,1024),h=clamp(Math.round(rect.height*dpr*1.4),64,1024);
+    if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+    this.detail=clamp((rect.width-120)/190,0,1);
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);this.bound=null;
+    const m=bobinskyMaterials,{angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,opening,smile,nod,entryNod,tip}=p;
+    // Longer-legged silhouette, bent knees and a slight forward lean.
+    const bodyRot=mm(rz(rad(angle*1.16)),mm(rx(.07+.13*soft-.06*loud),ry(.25*yaw)));
+    const torso=v3([p.torso[0],p.torso[1]-23.5],0),body=q=>add(torso,mv(bodyRot,q));
+    const be=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(body(q),size,mat,mm(bodyRot,basis),mesh);
+    for(const sign of [-1,1]){
+      const foot=[103+sign*11.4,165,3.5],hip=body([sign*8,22*torsoScale,-1.6]);
+      const knee=[(hip[0]+foot[0])*.5+sign*(1+4*soft),132+2.1*soft,3.5+5*soft];
+      const bootTop=[foot[0]+sign*.5,146.2,4.5];
+      this.tube(hip,knee,bootTop,[3.5,2.1],m.skin);
+      this.ell(knee,[2.55,3.2,2.6],m.skin);
+      if(sign<0)this.ell([knee[0],knee[1],knee[2]+1.4],[2.65,5.4,1.6],m.patch,rz(-.12));
+      // High tapered black boots, flared tops and forward pointed toes.
+      this.bone(bootTop,[foot[0],164.4,5.1],3.15,m.boot,3.2);
+      this.ell(bootTop,[4.7,2.8,4.0],m.boot);
+      this.ell([foot[0]+sign*.65,166.5,8.0],[4.9,3.3,8.6],m.boot,ry(sign*.27));
+      this.ell([foot[0]+sign*.65,168.5,8.1],[5.0,.9,8.7],m.sole,ry(sign*.27));
+      this.bone(hip,body([sign*8.7,34.2*torsoScale,1.0]),7.0,m.shorts,6.2);
+      be([sign*8.6,34.5*torsoScale,1],[7.0,2.7,6.0],m.shorts);
+    }
+    be([0,23.5*torsoScale,-.1],[16.1,8.2,11.7],m.shorts);
+    be([0,0,0],[26,25*torsoScale,16],m.skin);
+    be([0,0,0],[1,torsoScale,1],m.knit,I,this.tank);
+    // Shoulder straps, rolled hem, small medal and visible stitched belly.
+    for(const sign of [-1,1]){
+      const a=body([sign*14,-18*torsoScale,7]),b=body([sign*13,-23*torsoScale,1]),c=body([sign*13,-17*torsoScale,-9]);
+      this.tube(a,b,c,[2.05,2.06],m.knit);
+    }
+    for(let i=0;i<12;i++){
+      const a=i/12*2*Math.PI,q=bobinskyTankPoint(1,a/(2*Math.PI));
+      be([q[0],q[1]*torsoScale,q[2]],[.8,.75,.85],m.knitDark);
+    }
+    be([13.6,-12.2*torsoScale,13.1],[2.9,3.2,1.1],m.medal,rz(.22));
+    be([13.6,-12.2*torsoScale,14.0],[2.0,2.2,.5],m.skin,rz(.22));
+    be([12.9,-10.2*torsoScale,14.6],[.75,1.0,.3],m.medal);
+    for(let i=0;i<3;i++){
+      const y=(17.3+i*2.2)*torsoScale,z=10.2-i*.95;
+      be([.1,y,z],[.42,1.5,.45],m.stitch,rz(-.04));
+      be([0,y,z+.28],[1.5,.33,.36],m.stitch,rz((i%2?.34:-.34)));
+    }
+    const arm=(elbow,wrist,z,free)=>{
+      const s=free?1:-1,a=body([s*22,-16,0]),b=v3([elbow[0]+s*3,elbow[1]-4],z*.57),c=v3(wrist,z);
+      const dir=norm(sub(c,b)),side=norm(cross(dir,[0,0,1])),rot=boneBasis(b,c);
+      this.tube(a,b,c,[3.8,1.95],m.skin);
+      this.ell(a,[5.0,5.0,4.8],m.skin);
+      this.ell(c,[3.0,3.8,2.4],m.skin,rot);
+      for(let i=0;i<4;i++){
+        const f=i-1.5,pos=add(add(c,scale(side,f*(free?1.35:1.05))),scale(dir,free?2.8-1.0*fold:2.0));
+        this.ell(pos,[.66,free?3.12-.7*fold:1.85,.69],m.skin,mm(rot,rz(f*.12*(1-fold))));
+      }
+      this.ell(add(c,scale(side,1.95)),[.95,2.1,.85],m.skin,mm(rot,rz(-.38)));
+      return c;
+    };
+    const hand=arm(p.elbow,p.hand,9+4*breath+2*loud,false);arm(p.freeElbow,p.freeHand,11+5*breath+4*upLook,true);
+    const batonTip=v3(tip,hand[2]+2),base=add(hand,scale(norm(sub(batonTip,hand)),-3.2));
+    this.bone(base,hand,1.05,materials.handle,1.05);this.bone(hand,batonTip,.91,materials.baton,.91);
+    const center=v3([p.head[0],p.head[1]-11.0],5.7);
+    const hrot=mm(rz(rad(angle*.73+nod*.62)),mm(rx(.06+.12*soft+.085*entryNod-.18*upLook),ry(-.18*(1-Math.abs(yaw))+.90*yaw)));
+    const hp=q=>add(center,mv(hrot,q));
+    const he=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(hp(q),size,mat,mm(hrot,basis),mesh);
+    this.bone(hp([0,17,0]),body([0,-21,0]),6.15,m.skin,5.4);
+    he([0,0,0],bobHeadSize,m.skin,I,this.bobHead);
+    // The long, jutting chin and extremely narrow eye/nose region.
+    he([0,13.5,6.4],[9.2,11.4,8.8],m.chin,rx(-.16));
+    const eyeOpen=clamp((aperture||2.6)/2.9,.07,1.10);
+    for(const s of [-1,1]){
+      const q=bobFace(s*.43,-.58);q[2]+=3.0;
+      const rot=mm(ry(s*.1),rz(-s*.10));
+      he([q[0],q[1],q[2]-.25],[3.85,3.5,2.25],m.eyelid,rot);
+      he(q,[3.15,2.65*eyeOpen,2.1],m.sclera,rot);
+      const iris=[q[0]+.52*yaw,q[1]-.38*upLook,q[2]+1.78];
+      he(iris,[1.35,Math.min(1.55,1.55*eyeOpen),.58],m.iris,rot);
+      he([iris[0],iris[1],iris[2]+.40],[.78,Math.min(.88,.88*eyeOpen),.33],m.pupil,rot);
+      const lift=(p.browLift||0)*.33,knit=(p.knit||1)*.15;
+      this.swept([[s*7.8,-16.4-lift,7.2],[s*5.0,-19.1-lift,8.8],[s*1.9,-15.8-lift+knit,10.2]].map(hp),[.26,1.72,.62],m.hair);
+      for(let i=0;i<3;i++)this.swept([[s*(4.1+i*.76),-17.8-lift,9.1],[s*(4.7+i*1.0),-20.6-lift,7.8]].map(hp),[.45,.055],m.hair);
+    }
+    // Long tapering blue nose, shaggy splayed strands of his thin moustache.
+    he([0,-2.2,13.5],[3.55,7.9,5.25],m.skin,rx(-.18),this.humanNose);
+    he([0,3.1,18.5],[3.3,3.1,2.9],m.skin);
+    const mouthY=7.5+.14*opening;
+    he([0,mouthY,15.4],[4.9,1.65+opening*.19,1.05],m.lips,rz(.04));
+    he([0,mouthY-.59,16.0],[3.15,.68,.64],m.sclera);
+    for(const s of [-1,1]){
+      for(let i=0;i<6;i++){
+        const f=i/5,flare=.55*smile+.4*breath;
+        const pts=[[s*.9,3.2,17.6],[s*(7.3+f*1.1),2.6+f*1.5,16.0],[s*(15.4+f*2.6),5.1+f*2.0-flare,12.8],[s*(21.0+f*1.8),12.5+f*8.1-flare,9.1-f*1.7],[s*(21.8-f*4.5),19.5+f*9.0-flare,7.3-f*.8]].map(hp);
+        this.swept(pts,[.65,.59,.40,.24,.055],i===2?m.hairLight:m.hair);
+      }
+    }
+    return true;
+  }
+}

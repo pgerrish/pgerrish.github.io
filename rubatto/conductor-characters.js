@@ -7,6 +7,7 @@ export const conductorCharacters=Object.freeze([
   Object.freeze({id:"beethoven",label:"Ludwig",eyeRx:5.1,eyeRy:.78}),
   Object.freeze({id:"mozart",label:"Wolfgang",eyeRx:5.5,eyeRy:1.3}),
   Object.freeze({id:"fanny",label:"Fanny",eyeRx:5.1,eyeRy:1.1}),
+  Object.freeze({id:"bobinsky",label:"Bobinsky",eyeRx:3.8,eyeRy:.9}),
   Object.freeze({id:"snoopy",label:"Snoopy",eyeRx:1.5,eyeRy:.85,paw:true})
 ]);
 export const characterFor=id=>conductorCharacters.find(c=>c.id===(id==="homer"?"mustache":id))??conductorCharacters[0];
@@ -110,6 +111,20 @@ const fannyFace=`<g data-vc="head">
  ${[-1,1].map(s=>[38,47,56,65,74].map(y=>`<path d="M${103+s*21} ${y-5}q${s*9} -3 ${s*8} 4q-1 7 ${-s*8} 4q${-s*4} -4 ${s*1} -6" fill="none" stroke="#30221d" stroke-width="4.7"/><path d="M${103+s*24} ${y-5}q${s*6} 4 0 7" fill="none" stroke="#624738" stroke-width=".9"/>`).join("")).join("")}
  ${features({brow:"#493128",browWidth:2.4,eye:"#fff4e3",eyeOutline:"#6c4837",pupil:"#513222",pupilR:2.25,rx:5.1,ry:2.9,nose:'<path d="M104 47Q101 53 101 58Q104 60 108 57" fill="none" stroke="#ac795c" stroke-width="1.25"/>',mouth:"#a45f50",mouthLine:"#834737"})}
  </g>`;
+const bobinskyBody=`<g data-vc="body">
+ <ellipse cx="103" cy="111" rx="31" ry="33" fill="#80aab4" stroke="#416478" stroke-width="1.5"/>
+ <path d="M83 80L93 80Q103 88 113 80L123 80L129 96Q140 118 133 131Q103 138 73 131Q67 113 77 94Z" fill="#d8bc7d" stroke="#a1814e" stroke-width="1.6"/>
+ <path d="M81 98L77 124M87 93L83 129M95 93L92 130M103 94V130M111 94L115 130M119 93L123 129M125 98L129 124" fill="none" stroke="#b99960" stroke-width="1.1"/>
+ <circle cx="121" cy="95" r="4.3" fill="#c7a25a" stroke="#806839" stroke-width="1.25"/><circle cx="121" cy="95" r="2.4" fill="#80aab4"/>
+ <path d="M103 133V140M100 135L106 136M100 139L105 140" stroke="#527783" stroke-width="1.2"/>
+ <path d="M81 140Q103 146 125 140L123 155L108 155L103 148L98 155L83 155Z" fill="#665395" stroke="#342e61" stroke-width="1.7"/>
+ </g>`;
+const bobinskyFace=`<g data-vc="head">
+ <path d="M91 42Q88 29 96 19Q104 13 111 21Q118 29 116 43L120 58Q122 74 104 79Q88 76 87 62Z" fill="#8db4bf" stroke="#527483" stroke-width="1.6"/>
+ <path d="M103 43Q99 54 100 58Q106 62 112 57L109 49" fill="#98c0c7" stroke="#567986" stroke-width="1.2"/>
+ ${ears("#8db4bf","#527483")}
+ ${features({brow:"#302b29",browWidth:3.3,eye:"#fff4d9",eyeOutline:"#536d76",pupil:"#403429",pupilR:1.9,rx:3.8,ry:2.1,nose:'<path d="M103 47Q101 54 100 58Q105 62 110 57" fill="#9ac0c8" stroke="#557582" stroke-width="1.2"/>',mouth:"#34474f",mouthLine:"#364a50",detail:'<path d="M104 59Q91 54 82 59Q74 63 75 76M104 59Q116 54 125 59Q134 63 133 76M104 60Q91 58 85 66L82 79M105 60Q118 58 123 66L125 79" fill="none" stroke="#302a28" stroke-width="1.2"/>'})}
+ </g>`;
 // Soft studio light from the upper left, reflected cool light below and
 // rounded falloff toward the silhouette. These materials stay attached to
 // each articulated SVG shape, so the shading follows every pose and scales
@@ -192,6 +207,11 @@ export function conductorArt(base,id){
    let s=block(block(base,"body",fannyBody),"head",fannyFace);
    s=colors(s,{"#ca946b":"#e8bf9e","#653923":"#936a51","#724125":"#936a51","#6e3c25":"#936a51","#26282d":"#25252b"});
    return rig(s,.89,.98);
+ }
+ if(character==="bobinsky"){
+   let s=block(block(base,"body",bobinskyBody),"head",bobinskyFace);
+   s=colors(s,{"#ca946b":"#8db4bf","#653923":"#527483","#724125":"#527483","#6e3c25":"#527483","#26282d":"#80aab4","#34363d":"#80aab4"});
+   return rig(s,.93,1.01);
  }
  let s=block(block(base,"body",snoopyBody),"head",snoopyHead).replace("</defs>",dogMaterials+"</defs>");
  s=colors(s,{"#ca946b":"url(#vc-dog-paw)","#653923":"#787f8b","#724125":"#8b94a1","#6e3c25":"#8b94a1","#26282d":"url(#vc-dog-limb)","#090a0c":"#929ba8","#34363d":"url(#vc-dog-limb)","#111216":"url(#vc-dog-paw)","#eeece8":"#e4e8ec","#f0ede7":"#e4e8ec"});
