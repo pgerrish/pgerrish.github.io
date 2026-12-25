@@ -24,3 +24,7 @@
 #focus-toolbar .vc-controls select{max-width:126px;min-height:30px}
 .focus-mode[data-focus-placement="left"] #focus-toolbar .vc-controls{flex-direction:column;align-items:stretch;width:100%}
 .focus-mode[data-focus-placement="left"] #focus-toolbar .vc-controls select{width:100%;max-width:none}
+
+/* A transparent, high-resolution canvas shares the existing movable figure.
+   The original SVG remains mounted as a no-WebGL/context-loss fallback. */
+.virtual-conductor .vc-cg-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1.5px 1.8px rgba(24,33,55,.22))}

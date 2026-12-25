@@ -3,6 +3,7 @@
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
 import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=snoopy3d-1";
+import {SnoopyScene} from "./snoopy-scene.js?v=cg-1";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];
@@ -444,7 +445,7 @@ export class VirtualConductor{
     this.character=characterFor(read("virtual-conductor-character","maestro")).id;
     this.custom=read("virtual-conductor-position",null);
     const savedSize=read("virtual-conductor-size",null);this.size=Number.isFinite(savedSize)&&savedSize>0?savedSize:null;
-    this.raf=0;this.resize=()=>this.place();
+    this.raf=0;this.resize=()=>{this.place();this.refresh();};
   }
   attach({button,cues,duration,time,playing,sync,file,recorded=()=>true,score,track}){
     this.detach();
@@ -465,7 +466,7 @@ export class VirtualConductor{
     document.body.append(el);
     const figure=this.figure=el.querySelector(".vc-figure");
     this.parts=Object.fromEntries([...el.querySelectorAll("[data-vc]")].map(n=>[n.dataset.vc,n]));
-    el.dataset.character=this.character;
+    el.dataset.character=this.character;this.installScene();
     el.querySelector(".vc-close").onclick=()=>{this.toggle(false);this.button?.focus({preventScroll:true})};
     figure.addEventListener("pointerdown",e=>this.startDrag(e));
     figure.addEventListener("pointermove",e=>this.moveDrag(e));
@@ -485,6 +486,7 @@ export class VirtualConductor{
     cancelAnimationFrame(this.raf);this.raf=0;
     if(this.button)this.button.onclick=null;
     if(this.characterSelect)this.characterSelect.onchange=null;this.characterSelect=null;
+    this.scene3d?.dispose();this.scene3d=null;
     this.el?.remove();this.el=null;this.button=null;this.drag=null;this.resizing=null;
     window.removeEventListener("resize",this.resize);document.removeEventListener("fullscreenchange",this.resize);
   }
@@ -495,11 +497,28 @@ export class VirtualConductor{
     if(!this.el||!this.figure)return;
     // Swap only artwork. Keep the music timeline, learned dynamics, cue map,
     // current playhead, running animation and saved size/position intact.
+    this.scene3d?.dispose();this.scene3d=null;
     this.figure.innerHTML=artworkFor(next);
     this.parts=Object.fromEntries([...this.figure.querySelectorAll("[data-vc]")].map(n=>[n.dataset.vc,n]));
-    this.el.dataset.character=next;
+    this.el.dataset.character=next;this.installScene();
     if(!this.enabled)this.toggle(true);
     else this.draw();
+  }
+  installScene(){
+    this.el.dataset.renderer="svg";
+    if(this.character!=="snoopy"||!this.figure)return;
+    const svg=this.figure.querySelector("svg"),canvas=document.createElement("canvas");
+    canvas.className="vc-cg-canvas";canvas.setAttribute("aria-hidden","true");
+    this.figure.append(canvas);
+    try{
+      this.scene3d=new SnoopyScene(canvas,()=>this.fallbackScene());
+      svg.style.opacity="0";this.el.dataset.renderer="webgl";
+    }catch{canvas.remove();this.scene3d=null;}
+  }
+  fallbackScene(){
+    this.scene3d?.dispose();this.scene3d=null;
+    const svg=this.figure?.querySelector("svg");if(svg)svg.style.opacity="";
+    if(this.el)this.el.dataset.renderer="svg";
   }
   toggle(value=!this.enabled,persist=true){
     this.enabled=value;
@@ -552,6 +571,7 @@ export class VirtualConductor{
     if(!this.el)return;
     this.size=this.clampSize(size);this.place();
     this.moveTo(right-this.el.offsetWidth,top,save);
+    if(this.scene3d&&!this.playing())this.draw();
     if(save)this.write("virtual-conductor-size",this.size);
   }
   startResize(e){
@@ -580,6 +600,7 @@ export class VirtualConductor{
     const r=this.el.getBoundingClientRect();this.size=null;this.place();
     this.moveTo(r.right-this.el.offsetWidth,r.top,true);
     this.write("virtual-conductor-size",null);
+    if(this.scene3d&&!this.playing())this.draw();
   }
   resizeKey(e){
     if(e.key==="Home"||e.key==="0"){e.preventDefault();e.stopPropagation();this.resetSize();return;}
@@ -707,6 +728,20 @@ export class VirtualConductor{
     // fingers are extended invitingly before the soloist enters.
     const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift+.55*soft-.4*loud-.28*sectionBreathe,0,1);
     parts.palm.setAttribute("d",character.paw?`M-5 4Q-9 -1 -7 ${-7+4*fold}Q-6 -10 -3 -8Q-1 ${-12+5*fold} 1 -9Q4 -12 6 -8Q10 -8 9 -3Q8 4 3 6Q-1 7 -5 4Z`:`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
+    if(this.scene3d){
+      const pivot=bodyPoint(104,74),center=bodyPoint(104,44),turn=(-.42*angle+nod)*Math.PI/180;
+      const u=center[0]-pivot[0],v=center[1]-pivot[1];
+      const head=[pivot[0]+u*Math.cos(turn)-v*Math.sin(turn)+2.5*yaw,pivot[1]+u*Math.sin(turn)+v*Math.cos(turn)-2*upLook];
+      try{
+        const ok=this.scene3d.draw({head,torso:bodyPoint(103,113),hipL,hipR,
+          kneeL:[83+dx*.55-4.5*soft*(1-.35*side),153+dy*.16],
+          kneeR:[122+dx*.55+4.5*soft*(1+.35*side),153+dy*.16],
+          shoulder:from,elbow:[ex,ey],hand:[hx,hy],tip:[x,y],
+          freeShoulder:shoulder,freeElbow:[elbowX,elbowY],freeHand:[fx,fy],
+          angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,blink,opening,smile,nod,entryNod});
+        if(!ok)this.fallbackScene();
+      }catch{this.fallbackScene();}
+    }
     this.el.dataset.expression=cue.state;
     this.el.dataset.sectionCue=section.labels.join(" / ");
     this.el.dataset.sectionAt=section.at==null?"":section.at.toFixed(4);
