@@ -1,11 +1,11 @@
 import {pairedTimeline} from "./paired-score.js?v=seating-1";
-import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=seating-1";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=cast-1";
 import {prepareEnsemble} from "./ensemble-playback.js?v=seating-1";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=seating-1";
+import {createOrchestra} from "./orchestra.js?v=cast-1";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
@@ -392,7 +392,7 @@ function reader(){
       <span id="memory-status" role="status" hidden></span><button class="text-btn" data-act="practice-memory" hidden>${icon("info",14)} Practice memory</button>
     </div>
     ${warning?`<p class="repeat-warning" role="status">${esc(warning)}</p>`:""}
-    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels">${noteHighlightPicker}${s.paired?'<button type="button" class="btn" id="virtual-conductor-toggle" aria-pressed="true" title="Show or hide virtual conductor">Conductor</button>':""}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
+    <section class="sheet" aria-label="Interactive score"><div class="sheet-head"><h2>${esc(s.paired&&s.work||s.title)}</h2><p>${esc(s.composer)}</p></div><div class="sheet-labels">${noteHighlightPicker}${s.paired?'<span id="virtual-conductor-controls" class="vc-controls"><button type="button" class="btn" id="virtual-conductor-toggle" aria-pressed="true" title="Show or hide virtual conductor">Conductor</button><select aria-label="Choose conductor" title="Choose your conductor"></select></span>':""}<span id="sheet-tempo"></span></div><div id="staves" tabindex="-1"></div><span id="focus-page-count" class="sr-only" aria-live="polite" hidden></span><footer class="sheet-footer"><span>${esc(s.edition)}</span>${s.imported?`<a class="text-btn" href="#import/${s.id}">${icon("pencil",14)} Review ${s.sourceFormat==="musicxml"?"MusicXML":"PDF"} import</a>`:""}<button class="text-btn" data-act="edition">${icon("info",14)} Edition</button></footer></section>
     <div class="transport" role="region" aria-label="Playback controls"><div class="transport-row"><div class="transport-main"><button class="icon-btn" data-act="restart" aria-label="Return to start" title="Return to start">${icon("start",16)}</button><button class="btn primary play-btn" data-act="play" id="play"></button><button class="btn record" data-act="record" id="record"></button><div class="readout"><strong id="bar"></strong><small id="time"></small></div></div><div class="transport-more"><div class="tempo-box"><button data-act="slower" aria-label="Decrease tempo">${icon("minus",13)}</button><button data-act="tempo" id="tempo-btn" title="Set tempo"></button><button data-act="faster" aria-label="Increase tempo">${icon("plus",13)}</button></div><button class="btn" data-act="loop" id="loop-btn">${icon("loop",15)} Loop</button><button class="icon-btn" data-act="click" id="click-btn" aria-label="Metronome click" title="Metronome click">${icon("metronome",16)}</button></div></div>
     <div class="feedback" id="feedback" hidden>
       <div class="sensitivity-control"><div class="sensitivity-label"><label for="tempo-sensitivity">Tempo sensitivity</label><output id="sensitivity-value" for="tempo-sensitivity"></output></div>
@@ -519,7 +519,7 @@ function setFocus(on){
       ["#phone-open","#focus-input-tools"],[".audio-setup","#focus-input-tools"],["#instruments-open","#focus-input-tools"],
       ["#follower-options","#focus-follow-panel"],["#feedback","#focus-follow-panel"],
       [".transport","#focus-playback-tools"],["#theme-toggle",".focus-layout-tools"],
-      ["#fullscreen-toggle",".focus-layout-tools"],["#virtual-conductor-toggle",".focus-layout-tools"]
+      ["#fullscreen-toggle",".focus-layout-tools"],["#virtual-conductor-controls",".focus-layout-tools"]
     ])moveFocusControl(selector,parent);
     toolbar.hidden=false;
     document.body.classList.add("focus-mode");

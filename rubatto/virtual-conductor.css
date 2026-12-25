@@ -15,3 +15,12 @@
 [data-theme="dark"] .virtual-conductor .vc-resize{background:#253248;color:#fff;border-color:#77859a}
 @media(pointer:coarse){.virtual-conductor .vc-resize{opacity:.9;min-width:30px;min-height:30px}}
 @media(prefers-reduced-motion:reduce){.virtual-conductor .vc-resize{transition:none}}
+
+/* Character selection shares the conductor toggle and moves with it in Focus. */
+.vc-controls{display:inline-flex;align-items:center;gap:4px;max-width:100%;font:500 .8rem var(--sans,system-ui)}
+.vc-controls[hidden]{display:none!important}
+.vc-controls select{min-width:0;max-width:150px;min-height:31px;border:1px solid var(--rule,#c9cbd3);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#232634);padding:4px 6px;font:inherit;cursor:pointer}
+#focus-toolbar .vc-controls{gap:3px;font-size:.75rem}
+#focus-toolbar .vc-controls select{max-width:126px;min-height:30px}
+.focus-mode[data-focus-placement="left"] #focus-toolbar .vc-controls{flex-direction:column;align-items:stretch;width:100%}
+.focus-mode[data-focus-placement="left"] #focus-toolbar .vc-controls select{width:100%;max-width:none}

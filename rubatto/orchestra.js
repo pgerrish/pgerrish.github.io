@@ -1,7 +1,7 @@
 import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js?v=repertoire-4";
 import {clamp,durationText,pitchName} from "./music.js";
 import {Conductor,floorAt} from "./conductor.js";
-import {mappedBeatCues} from "./virtual-conductor.js?v=seating-1";
+import {mappedBeatCues} from "./virtual-conductor.js?v=cast-1";
 import {EnsemblePlayer,prepareEnsemble} from "./ensemble-playback.js?v=seating-1";
 import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 
@@ -28,7 +28,7 @@ const panel=`
     </div>
     <div class="orch-actions">
       <button class="btn primary" id="orch-play">Play</button>
-      <button class="btn" id="orch-start">Restart</button><button type="button" class="btn" id="orch-visual-conductor" aria-pressed="true" hidden>Conductor</button>
+      <button class="btn" id="orch-start">Restart</button><span class="vc-controls" hidden><button type="button" class="btn" id="orch-visual-conductor" aria-pressed="true" hidden>Conductor</button><select aria-label="Choose conductor" title="Choose your conductor"></select></span>
       <label id="orch-bars">Go to measure <select id="orch-bar"></select></label>
       <span id="orch-next"></span>
     </div>

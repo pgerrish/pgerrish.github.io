@@ -2,6 +2,7 @@
 // Cue times are in the original recording's seconds (not wall-clock time).
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
+import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=cast-1";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];
@@ -435,25 +436,36 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
   <path data-vc="thumb" d="M39 101Q43 98 46 101" stroke="#6e3c25" stroke-width="1.2" fill="none"/>
  </g>
 </svg>`;
+export const artworkFor=id=>conductorArt(art,id);
 export class VirtualConductor{
   constructor(read,write){
     this.read=read;this.write=write;
     this.enabled=read("virtual-conductor-visible",true)!==false;
+    this.character=characterFor(read("virtual-conductor-character","maestro")).id;
     this.custom=read("virtual-conductor-position",null);
     const savedSize=read("virtual-conductor-size",null);this.size=Number.isFinite(savedSize)&&savedSize>0?savedSize:null;
     this.raf=0;this.resize=()=>this.place();
   }
   attach({button,cues,duration,time,playing,sync,file,recorded=()=>true,score,track}){
     this.detach();
-    if(!button||!cues.length){if(button)button.hidden=true;return;}
+    if(!button||!cues.length){if(button){button.hidden=true;button.closest(".vc-controls")?.setAttribute("hidden","");}return;}
     this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.sections=ensembleEntranceCues(score,track,cues);this.duration=duration;this.time=time;this.playing=playing;this.recorded=recorded;this.file=file;this.dynamics=null;this.dynamicsStarted=false;
     button.hidden=false;button.onclick=()=>this.toggle();
+    const control=button.closest(".vc-controls");
+    if(control)control.hidden=false;
+    this.characterSelect=control?.querySelector("select")??null;
+    if(this.characterSelect){
+      this.characterSelect.replaceChildren(...conductorCharacters.map(c=>new Option(c.label,c.id)));
+      this.characterSelect.value=this.character;
+      this.characterSelect.onchange=()=>this.setCharacter(this.characterSelect.value);
+    }
     const el=this.el=document.createElement("div");
     el.className="virtual-conductor";el.id="virtual-conductor";
-    el.innerHTML=`<button class="vc-figure" type="button" aria-label="Move virtual conductor. Drag, use arrow keys, or Home to reset." title="Drag to move · arrow keys to reposition">${art}</button><button class="vc-close" type="button" aria-label="Hide virtual conductor" title="Hide conductor">×</button><button class="vc-resize" type="button" aria-label="Resize virtual conductor. Drag diagonally or use arrow keys; Home resets." title="Drag to resize · double-click to reset">↙</button>`;
+    el.innerHTML=`<button class="vc-figure" type="button" aria-label="Move virtual conductor. Drag, use arrow keys, or Home to reset." title="Drag to move · arrow keys to reposition">${artworkFor(this.character)}</button><button class="vc-close" type="button" aria-label="Hide virtual conductor" title="Hide conductor">×</button><button class="vc-resize" type="button" aria-label="Resize virtual conductor. Drag diagonally or use arrow keys; Home resets." title="Drag to resize · double-click to reset">↙</button>`;
     document.body.append(el);
     const figure=this.figure=el.querySelector(".vc-figure");
     this.parts=Object.fromEntries([...el.querySelectorAll("[data-vc]")].map(n=>[n.dataset.vc,n]));
+    el.dataset.character=this.character;
     el.querySelector(".vc-close").onclick=()=>{this.toggle(false);this.button?.focus({preventScroll:true})};
     figure.addEventListener("pointerdown",e=>this.startDrag(e));
     figure.addEventListener("pointermove",e=>this.moveDrag(e));
@@ -472,8 +484,22 @@ export class VirtualConductor{
   detach(){
     cancelAnimationFrame(this.raf);this.raf=0;
     if(this.button)this.button.onclick=null;
+    if(this.characterSelect)this.characterSelect.onchange=null;this.characterSelect=null;
     this.el?.remove();this.el=null;this.button=null;this.drag=null;this.resizing=null;
     window.removeEventListener("resize",this.resize);document.removeEventListener("fullscreenchange",this.resize);
+  }
+  setCharacter(id){
+    const next=characterFor(id).id;
+    this.character=next;this.write("virtual-conductor-character",next);
+    if(this.characterSelect)this.characterSelect.value=next;
+    if(!this.el||!this.figure)return;
+    // Swap only artwork. Keep the music timeline, learned dynamics, cue map,
+    // current playhead, running animation and saved size/position intact.
+    this.figure.innerHTML=artworkFor(next);
+    this.parts=Object.fromEntries([...this.figure.querySelectorAll("[data-vc]")].map(n=>[n.dataset.vc,n]));
+    this.el.dataset.character=next;
+    if(!this.enabled)this.toggle(true);
+    else this.draw();
   }
   toggle(value=!this.enabled,persist=true){
     this.enabled=value;
@@ -584,6 +610,7 @@ export class VirtualConductor{
     const time=this.time();
     const pose=conductingPose(this.cues,time,this.duration,this.profile);
     const {accent,intent,breath,sway}=pose,{parts}=this;
+    const character=characterFor(this.character);
     const dynamics=dynamicPose(this.recorded()?this.dynamics:null,this.cues,time);
     const {soft,loud,crouch,torsoScale,gestureScale,change,side}=dynamics;
     // Wheeling, sweeping arms at forte; small strokes close to the chest at piano.
@@ -627,14 +654,22 @@ export class VirtualConductor{
     const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish+1.1*loud-.9*soft)*(1-.94*blink));
     for(const side of ["left","right"]){
       const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
-      eye.setAttribute("ry",aperture);
-      eye.setAttribute("rx",5-1.45*Math.max(0,side==="left"?yaw:-yaw));
+      eye.setAttribute("ry",character.id==="homer"?Math.min(10,aperture*character.eyeRy):aperture*character.eyeRy);
+      eye.setAttribute("rx",character.eyeRx- Math.min(character.eyeRx*.28,1.45)*Math.max(0,side==="left"?yaw:-yaw));
       pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation)*(1-attention)+1.8*yaw);
-      pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift-1.0*upLook);pupil.setAttribute("opacity",Math.max(.05,1-blink));
+      pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift-1.0*upLook);pupil.setAttribute("opacity",character.paw?0:Math.max(.05,1-blink));
     }
     const opening=Math.max(.35,.7+1.8*breath+2.1*slower+.9*faster+4.2*lift-1.4*entryNod-1.2*relax+2*finish-2.2*cutoff+1.7*loud-1.2*soft);
     const mouthTilt=.8*faster-.55*slower,smile=1.7*relax*(1-finish);
-    parts.mouth.setAttribute("d",`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
+    const snout=character.paw?-.52*(1-Math.abs(yaw))+yaw:0;
+    if(character.paw){
+      // A beagle's muzzle projects to the side he turns toward. In neutral
+      // posture the three-quarter view emphasizes his characteristic snout.
+      const left=70+Math.min(0,snout)*12,right=140+Math.max(0,snout)*8;
+      parts["dog-head"].setAttribute("d",`M83 35Q79 19 88 12Q100 4 117 10Q132 16 129 34Q${right} 42 ${right} 54Q${right} 69 125 74Q107 83 87 74Q${left} 71 ${left} 54Q${left} 43 83 35Z`);
+      parts["dog-nose"].setAttribute("transform",`translate(${20*snout} 0)`);
+    }
+    parts.mouth.setAttribute("d",character.paw?`M${96+10*snout} 65 Q${103+10*snout} ${67+opening*.25-smile} ${111+10*snout} 65`:`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
     // Baton hand: an articulated shoulder / elbow / wrist. The final tip
     // position is always pose.x/y, even as the body leans and prepares.
     const from=bodyPoint(73,89),vx=x-from[0],vy=y-from[1],len=Math.max(1,Math.hypot(vx,vy)),baton=Math.min(35,len*.64);
@@ -660,7 +695,7 @@ export class VirtualConductor{
     // The open hand visibly gathers into a rounded release/cutoff; the
     // fingers are extended invitingly before the soloist enters.
     const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift+.55*soft-.4*loud-.28*sectionBreathe,0,1);
-    parts.palm.setAttribute("d",`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
+    parts.palm.setAttribute("d",character.paw?`M-5 4Q-9 -1 -7 ${-7+4*fold}Q-6 -10 -3 -8Q-1 ${-12+5*fold} 1 -9Q4 -12 6 -8Q10 -8 9 -3Q8 4 3 6Q-1 7 -5 4Z`:`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
     this.el.dataset.expression=cue.state;
     this.el.dataset.sectionCue=section.labels.join(" / ");
     this.el.dataset.sectionAt=section.at==null?"":section.at.toFixed(4);
