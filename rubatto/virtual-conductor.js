@@ -2,7 +2,7 @@
 // Cue times are in the original recording's seconds (not wall-clock time).
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
-import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=cast-1";
+import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=snoopy3d-1";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];
@@ -643,8 +643,19 @@ export class VirtualConductor{
     const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff+5*soft-5*loud-5*upLook;
     parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74) translate(${2.5*yaw} ${-2*upLook})`);
     parts.features.setAttribute("transform",`translate(${7.8*yaw} ${-2.4*upLook}) translate(104 52) scale(${1-.13*Math.abs(yaw)} 1) translate(-104 -52)`);
-    parts["ear-left"].setAttribute("opacity",1-.68*Math.max(0,-yaw));
-    parts["ear-right"].setAttribute("opacity",1-.68*Math.max(0,yaw));
+    if(character.paw){
+      // Foreshorten the farther floppy ear instead of fading it through the
+      // sheet music. Keep solid materials and give the ears a subtle swing.
+      for(const side of ["left","right"]){
+        const ear=parts["ear-"+side],left=side==="left",cx=left?82:125;
+        const far=Math.max(0,left?-yaw:yaw),flop=(left?-1:1)*(3*accent+2*breath+4*far);
+        ear.setAttribute("opacity","1");
+        ear.setAttribute("transform",`rotate(${flop} ${cx} 33) translate(${cx} 50) scale(${1-.52*far} 1) translate(${-cx} -50)`);
+      }
+    }else{
+      parts["ear-left"].setAttribute("opacity",1-.68*Math.max(0,-yaw));
+      parts["ear-right"].setAttribute("opacity",1-.68*Math.max(0,yaw));
+    }
     // Focused brow, gaze and breath. Anticipatory lift for acceleration,
     // and a deliberate, wide-eyed invitation to linger for rallentando.
     const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish+2.8*loud+1.8*sectionBreathe,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax+2.5*soft;

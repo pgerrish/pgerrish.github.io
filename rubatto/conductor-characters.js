@@ -63,19 +63,56 @@ const homerHead=`<g data-vc="head">
  <path d="M88 10Q86 1 99 4M100 8Q102 -1 115 4M125 33L130 28L128 40L134 32" fill="none" stroke="#302611" stroke-width="1.9"/>
  ${features({brow:"#4b330b",browWidth:.8,eye:"#fff",eyeOutline:"#30280f",pupil:"#1b1b1b",pupilR:1.9,rx:8.8,ry:7.2,nose:'<path d="M104 48Q111 48 113 53Q112 57 104 56Q100 56 101 53" fill="#ffd52e" stroke="#3e2b08" stroke-width="1.6"/>',mouth:"#652c25",mouthLine:"#42280f",detail:'<path d="M94 71Q104 74 115 71" stroke="#78513c" fill="none" stroke-width="1.2"/>'})}
  </g>`;
+// Soft studio light from the upper left, reflected cool light below and
+// rounded falloff toward the silhouette. These materials stay attached to
+// each articulated SVG shape, so the shading follows every pose and scales
+// cleanly at any conductor size. No background or rectangular image.
+const dogMaterials=`<radialGradient id="vc-dog-fur" cx="32%" cy="22%" r="83%" fx="25%" fy="17%">
+  <stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#fffefa"/>
+  <stop offset=".68" stop-color="#e5e6e7"/><stop offset=".88" stop-color="#b4bcc7"/><stop offset="1" stop-color="#8e98a7"/>
+ </radialGradient>
+ <radialGradient id="vc-dog-body" cx="31%" cy="24%" r="86%" fx="25%" fy="20%">
+  <stop offset="0" stop-color="#fff"/><stop offset=".43" stop-color="#f8f8f4"/><stop offset=".74" stop-color="#d6dbe1"/>
+  <stop offset=".94" stop-color="#a2acba"/><stop offset="1" stop-color="#8b96a8"/>
+ </radialGradient>
+ <linearGradient id="vc-dog-limb" x1="10%" y1="6%" x2="93%" y2="91%">
+  <stop offset="0" stop-color="#fff"/><stop offset=".44" stop-color="#f5f6f6"/><stop offset=".75" stop-color="#c7ced6"/><stop offset="1" stop-color="#9ca7b7"/>
+ </linearGradient>
+ <radialGradient id="vc-dog-paw" cx="30%" cy="22%" r="88%">
+  <stop offset="0" stop-color="#fff"/><stop offset=".47" stop-color="#f4f6f5"/><stop offset=".77" stop-color="#c9d0db"/><stop offset="1" stop-color="#8d99aa"/>
+ </radialGradient>
+ <linearGradient id="vc-dog-ear" x1="10%" y1="4%" x2="92%" y2="100%">
+  <stop offset="0" stop-color="#565e6e"/><stop offset=".24" stop-color="#313844"/><stop offset=".57" stop-color="#11151c"/>
+  <stop offset=".84" stop-color="#090c12"/><stop offset="1" stop-color="#2e3642"/>
+ </linearGradient>
+ <radialGradient id="vc-dog-nose" cx="30%" cy="22%" r="85%">
+  <stop offset="0" stop-color="#7b8597"/><stop offset=".24" stop-color="#373f50"/>
+  <stop offset=".55" stop-color="#11151d"/><stop offset=".83" stop-color="#080a10"/><stop offset="1" stop-color="#29313f"/>
+ </radialGradient>
+ <radialGradient id="vc-dog-eye" cx="33%" cy="22%" r="83%">
+  <stop offset="0" stop-color="#788696"/><stop offset=".29" stop-color="#343c4b"/><stop offset=".63" stop-color="#12141d"/><stop offset="1" stop-color="#07090d"/>
+ </radialGradient>
+ <linearGradient id="vc-dog-bow" x1="11%" y1="3%" x2="89%" y2="100%">
+  <stop offset="0" stop-color="#90ceff"/><stop offset=".25" stop-color="#348ce9"/><stop offset=".5" stop-color="#1553b7"/><stop offset=".78" stop-color="#08286d"/>
+  <stop offset="1" stop-color="#3378c5"/>
+ </linearGradient>
+ <radialGradient id="vc-dog-contact"><stop offset="0" stop-color="#52627a" stop-opacity=".46"/><stop offset="1" stop-color="#65728a" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vc-dog-sheen"><stop offset="0" stop-color="#fff" stop-opacity=".69"/><stop offset=".65" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
 const snoopyBody=`<g data-vc="body">
- <path d="M96 73Q76 79 72 89Q73 101 83 105Q77 116 77 134Q82 144 102 145Q123 144 132 136Q133 120 124 104Q135 101 137 89Q129 79 113 73Z" fill="#fffdf8" stroke="#17171c" stroke-width="2.5"/>
- <path d="M126 121Q139 120 146 112Q148 120 137 129L129 134" fill="#fffdf8" stroke="#17171c" stroke-width="2.2"/>
- <path d="M116 121Q130 116 131 128Q132 137 122 139Q114 137 116 121Z" fill="#202126"/>
+ <path d="M96 73Q76 79 72 89Q73 101 83 105Q77 116 77 134Q82 144 102 145Q123 144 132 136Q133 120 124 104Q135 101 137 89Q129 79 113 73Z" fill="url(#vc-dog-body)" stroke="#7c8592" stroke-width="1.25"/>
+ <path d="M126 121Q139 120 146 112Q148 120 137 129L129 134" fill="url(#vc-dog-fur)" stroke="#78818e" stroke-width="1.15"/>
+ <path d="M116 121Q130 116 131 128Q132 137 122 139Q114 137 116 121Z" fill="url(#vc-dog-ear)"/>
+ <ellipse cx="103" cy="83" rx="23" ry="9" fill="url(#vc-dog-contact)"/><ellipse cx="94" cy="113" rx="17" ry="22" transform="rotate(17 94 113)" fill="url(#vc-dog-sheen)" opacity=".65"/>
  <path d="M90 80Q104 86 117 80" stroke="#202126" stroke-width="4" fill="none"/>
- ${bow}
+ ${bow.replaceAll("url(#vc-tie)","url(#vc-dog-bow)").replace('#2278dc','url(#vc-dog-bow)')}
  </g>`;
 const snoopyHead=`<g data-vc="head">
- <path data-vc="ear-left" d="M78 25Q63 27 64 46L62 67Q61 83 73 87Q87 88 88 74L89 34Z" fill="#16171c" stroke="#08090c" stroke-width="2"/>
- <path data-vc="ear-right" d="M129 25Q145 29 144 47L147 70Q148 86 135 88Q120 88 120 66L120 34Z" fill="#16171c" stroke="#08090c" stroke-width="2"/>
- <path data-vc="dog-head" d="M83 35Q79 19 88 12Q100 4 117 10Q132 16 129 34Q141 42 140 54Q140 69 125 74Q107 83 87 74Q69 71 70 54Q68 43 83 35Z" fill="#fffefb" stroke="#15161a" stroke-width="2.7"/>
- <path d="M83 32Q83 18 91 14" fill="none" stroke="#e2e3e7" stroke-width="2"/>
- ${features({brow:"#222329",browWidth:1.2,eye:"#18191d",eyeOutline:"#18191d",pupil:"#18191d",pupilR:1,rx:1.5,ry:2.8,nose:'<g data-vc="dog-nose"><ellipse cx="104" cy="56" rx="10.8" ry="7.2" fill="#111218" stroke="#08090c" stroke-width="1.1"/><ellipse cx="101" cy="53.6" rx="2.8" ry="1.2" fill="#71737c"/></g>',mouth:"#25252a",mouthLine:"#202126",detail:'<path d="M89 64Q97 70 104 66" fill="none" stroke="#222329" stroke-width="1.8"/><path d="M116 64Q122 65 125 61" stroke="#222329" fill="none" stroke-width="1.3"/>'})}
+ <g data-vc="ear-left"><path d="M78 25Q63 27 64 46L62 67Q61 83 73 87Q87 88 88 74L89 34Z" fill="url(#vc-dog-ear)" stroke="#131721" stroke-width="1.15"/><path d="M72 33Q67 39 69 54Q66 70 72 76" fill="none" stroke="#8793a4" stroke-opacity=".35" stroke-width="2.25"/></g>
+ <g data-vc="ear-right"><path d="M129 25Q145 29 144 47L147 70Q148 86 135 88Q120 88 120 66L120 34Z" fill="url(#vc-dog-ear)" stroke="#131721" stroke-width="1.15"/><path d="M139 37Q144 50 141 63Q145 77 137 82" fill="none" stroke="#8b98a8" stroke-opacity=".26" stroke-width="1.8"/></g>
+ <path data-vc="dog-head" d="M83 35Q79 19 88 12Q100 4 117 10Q132 16 129 34Q141 42 140 54Q140 69 125 74Q107 83 87 74Q69 71 70 54Q68 43 83 35Z" fill="url(#vc-dog-fur)" stroke="#818997" stroke-width="1.15"/>
+ <ellipse cx="100" cy="26" rx="18" ry="13" transform="rotate(-27 100 26)" fill="url(#vc-dog-sheen)" opacity=".86"/>
+ <path d="M83 32Q83 18 91 14" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+ ${features({brow:"#3b414e",browWidth:1.2,eye:"url(#vc-dog-eye)",eyeOutline:"#16191f",pupil:"#18191d",pupilR:1,rx:1.5,ry:2.8,nose:'<g data-vc="dog-nose"><ellipse cx="104" cy="56" rx="10.8" ry="7.2" fill="url(#vc-dog-nose)" stroke="#151820" stroke-width=".9"/><ellipse cx="100.5" cy="53.2" rx="3.3" ry="1.4" transform="rotate(-13 100.5 53.2)" fill="#eef5ff" opacity=".83"/><ellipse cx="110" cy="59" rx="1.8" ry=".7" fill="#76869c" opacity=".55"/></g>',mouth:"#25252a",mouthLine:"#202126",detail:'<path d="M89 64Q97 70 104 66" fill="none" stroke="#222329" stroke-width="1.8"/><path d="M116 64Q122 65 125 61" stroke="#222329" fill="none" stroke-width="1.3"/>'})}
  </g>`;
 
 const block=(base,part,replacement)=>base.replace(new RegExp('<g data-vc="'+part+'">[\\s\\S]*?\\n  </g>'),replacement);
@@ -98,10 +135,20 @@ export function conductorArt(base,id){
    s=colors(s,{"#ca946b":"#ffd52e","#653923":"#3e2b08","#724125":"#9b771b","#6e3c25":"#9b771b"});
    return rig(s,1.04,.98);
  }
- let s=block(block(base,"body",snoopyBody),"head",snoopyHead);
- s=colors(s,{"#ca946b":"#fffdf8","#653923":"#18191d","#724125":"#494a51","#6e3c25":"#494a51","#26282d":"#fffdf8","#090a0c":"#18191d","#34363d":"#fffdf8","#111216":"#fffdf8","#eeece8":"#fffdf8","#f0ede7":"#fffdf8"});
+ let s=block(block(base,"body",snoopyBody),"head",snoopyHead).replace("</defs>",dogMaterials+"</defs>");
+ s=colors(s,{"#ca946b":"url(#vc-dog-paw)","#653923":"#787f8b","#724125":"#8b94a1","#6e3c25":"#8b94a1","#26282d":"url(#vc-dog-limb)","#090a0c":"#929ba8","#34363d":"url(#vc-dog-limb)","#111216":"url(#vc-dog-paw)","#eeece8":"#e4e8ec","#f0ede7":"#e4e8ec"});
+ // Thin soft sculpted edges and cylindrical arm/leg highlights replace the
+ // former heavy cartoon outlines. Keep the baton a real contrasting prop.
+ s=s.replace(/(data-vc="(?:free-edge|sleeve-edge)"[^>]*stroke=")#090a0d"/g,'$1#828c9b"')
+   .replace('stroke="#828c9b" stroke-width="14"','stroke="#828c9b" stroke-width="12"')
+   .replace('stroke="#828c9b" stroke-width="15.5"','stroke="#828c9b" stroke-width="13"')
+   .replace('stroke="url(#vc-dog-limb)" stroke-width="9.5"','stroke="url(#vc-dog-limb)" stroke-width="10.8"')
+   .replace('stroke="url(#vc-dog-limb)" stroke-width="10.5"','stroke="url(#vc-dog-limb)" stroke-width="11.8"');
+ s=s.replace('stroke="#929ba8" stroke-width="15"','stroke="#929ba8" stroke-width="13"')
+   .replace('stroke="url(#vc-dog-limb)" stroke-width="2"','stroke="url(#vc-dog-limb)" stroke-width="11.5"');
+ s=s.replace('flood-opacity=".26"','flood-opacity=".35"').replace('dy="1.6" stdDeviation="1.5"','dy="2.1" stdDeviation="2"');
  // White legs with outline, and distinct broad white paws; all their joints
  // remain identical to the other rigs so he conducts rather than bobs.
- s=s.replace('stroke="#fffdf8" stroke-width="2"','stroke="#fffdf8" stroke-width="11"');
+
  return rig(s,.89,.83);
 }
