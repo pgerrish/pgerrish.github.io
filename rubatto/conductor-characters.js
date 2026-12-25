@@ -6,6 +6,7 @@ export const conductorCharacters=Object.freeze([
   Object.freeze({id:"woman",label:"Woman conductor",eyeRx:5.3,eyeRy:1.18}),
   Object.freeze({id:"mustache",label:"Mustachioed maestro",eyeRx:5.8,eyeRy:1.4}),
   Object.freeze({id:"beethoven",label:"Beethoven",eyeRx:5.1,eyeRy:.78}),
+  Object.freeze({id:"mozart",label:"Mozart",eyeRx:5.5,eyeRy:1.3}),
   Object.freeze({id:"snoopy",label:"Snoopy",eyeRx:1.5,eyeRy:.85,paw:true})
 ]);
 export const characterFor=id=>conductorCharacters.find(c=>c.id===(id==="homer"?"mustache":id))??conductorCharacters[0];
@@ -83,6 +84,23 @@ const beethovenFace=`<g data-vc="head">
  ${features({brow:"#65584b",browWidth:4.5,eye:"#fff5e2",pupil:"#3b3028",pupilR:2.0,rx:5.1,ry:2.6,nose:'<path d="M103 46Q101 51 99 57Q103 61 109 57L108 50" fill="#ca956b" stroke="#85583c" stroke-width="1.5"/>',mouth:"#763e32",mouthLine:"#62352c",detail:'<path d="M94 36Q104 34 114 36M94 39Q104 37 114 39M101 40L102 45M107 40L106 45" fill="none" stroke="#8e6449" stroke-width="1.05"/><path d="M93 69Q104 65 115 69" fill="none" stroke="#79503a" stroke-width="1.4"/>'})}
  </g>`;
 
+const mozartBody=`<g data-vc="body">
+ <path d="M94 75Q77 76 69 88L76 110L66 153Q84 160 100 148L104 131L112 149Q129 159 142 153L130 110L138 88Q126 77 115 75Z" fill="#851b32" stroke="#421120" stroke-width="2"/>
+ <path d="M91 79L103 134L117 79Z" fill="#d6ad5b" stroke="#8f6d35" stroke-width="1.2"/>
+ <path d="M91 81L82 87L94 110L86 145M116 81L125 87L114 110L122 145" fill="none" stroke="#dcb961" stroke-width="2.5"/>
+ <path d="M94 75V66H113V75L118 79L108 87L104 93L99 86L89 79Z" fill="#f9f0dc" stroke="#ac997f" stroke-width="1.2"/>
+ <path d="M98 85L106 90L99 94L107 99" fill="none" stroke="#faf4e9" stroke-width="3"/>
+ <circle cx="103" cy="108" r="1.8" fill="#f8d287"/><circle cx="103" cy="117" r="1.8" fill="#f8d287"/><circle cx="103" cy="125" r="1.8" fill="#f8d287"/>
+ </g>`;
+const mozartFace=`<g data-vc="head">
+ <path d="M78 39Q67 26 78 18Q83 4 103 8Q128 4 135 22Q143 34 130 44L137 68Q125 83 112 72L88 76Q73 79 70 67L77 52Z" fill="#bca17b" stroke="#806348" stroke-width="1.6"/>
+ <path d="M85 36Q85 20 103 18Q123 18 125 35L125 56Q120 72 104 77Q87 73 83 59Z" fill="#f2c29a" stroke="#a87658" stroke-width="1.4"/>
+ <path d="M80 41Q74 28 83 17Q96 5 114 13Q129 13 132 29L125 40Q116 33 110 22Q95 31 83 35Z" fill="#d3b799" stroke="#a38561" stroke-width="1.5"/>
+ <path d="M83 23Q93 10 107 15M106 14Q121 11 129 27M84 30Q96 20 103 20" fill="none" stroke="#f0d8b9" stroke-width="2.4"/>
+ ${ears("#e7b28b","#a67051")}
+ ${[-1,1].map(s=>[39,51,63].map(y=>`<path d="M${103+s*23} ${y-6}q${s*11} -3 ${s*10} 5q${-s*2} 8 ${-s*9} 4q${-s*6} -5 ${s*1} -7q${s*4} -2 ${s*3} 3" fill="#d7bc96" stroke="#94734f" stroke-width="1.3"/>`).join("")).join("")}
+ ${features({brow:"#715034",browWidth:3.4,eye:"#fff8ea",pupil:"#70401c",pupilR:2.7,rx:5.5,ry:3.8,nose:'<path d="M104 48Q100 55 102 58Q106 60 109 56" fill="#e5ae82" stroke="#aa7454" stroke-width="1.2"/>',mouth:"#b65f4e",mouthLine:"#8e4936",detail:'<path d="M89 58L94 59M114 59L120 58" fill="none" stroke="#e89b82" stroke-width="1.8"/>'})}
+ </g>`;
 // Soft studio light from the upper left, reflected cool light below and
 // rounded falloff toward the silhouette. These materials stay attached to
 // each articulated SVG shape, so the shading follows every pose and scales
@@ -159,6 +177,11 @@ export function conductorArt(base,id){
    let s=block(block(base,"body",beethovenBody),"head",beethovenFace);
    s=colors(s,{"#ca946b":"#d2a277","#653923":"#79553b","#724125":"#83593c","#6e3c25":"#83593c","#26282d":"#3b4653"});
    return rig(s,.94,.94);
+ }
+ if(character==="mozart"){
+   let s=block(block(base,"body",mozartBody),"head",mozartFace);
+   s=colors(s,{"#ca946b":"#f2c29a","#653923":"#a87658","#724125":"#a87658","#6e3c25":"#a87658","#26282d":"#851b32","#34363d":"#851b32"});
+   return rig(s,.90,.96);
  }
  let s=block(block(base,"body",snoopyBody),"head",snoopyHead).replace("</defs>",dogMaterials+"</defs>");
  s=colors(s,{"#ca946b":"url(#vc-dog-paw)","#653923":"#787f8b","#724125":"#8b94a1","#6e3c25":"#8b94a1","#26282d":"url(#vc-dog-limb)","#090a0c":"#929ba8","#34363d":"url(#vc-dog-limb)","#111216":"url(#vc-dog-paw)","#eeece8":"#e4e8ec","#f0ede7":"#e4e8ec"});

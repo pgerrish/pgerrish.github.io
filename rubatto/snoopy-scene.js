@@ -784,3 +784,169 @@ export class BeethovenScene extends MustachedMaestroScene{
     return true;
   }
 }
+
+// Mozart: youthful rounded face, powdered rolled curls, burgundy velvet
+// frock coat, embroidered gold waistcoat and linen cuffs. Procedural geometry
+// is original; all gestures share the recording-aligned conductor rig.
+export const mozartMaterials=Object.freeze({
+  ...beethovenMaterials,
+  skin:{color:[.97,.747,.57],rough:1,fabric:1,ao:.06},
+  eyelid:{color:[.83,.52,.35],rough:1,fabric:1,ao:.10},
+  blush:{color:[.92,.46,.33],rough:1,fabric:1,ao:.06},
+  brow:{color:[.30,.16,.075],rough:1,fabric:2,ao:.08},
+  hair:{color:[.72,.55,.40],rough:1,fabric:2,ao:.10},
+  creamHair:{color:[.91,.78,.60],rough:1,fabric:2,ao:.07},
+  darkHair:{color:[.48,.34,.23],rough:1,fabric:2,ao:.12},
+  coat:{color:[.43,.035,.075],rough:1,fabric:1,ao:.12},
+  lapel:{color:[.27,.025,.042],rough:1,fabric:3,ao:.11},
+  vest:{color:[.76,.53,.23],rough:1,fabric:3,ao:.10},
+  gold:{color:[.91,.70,.32],rough:1,fabric:4,ao:.05},
+  stocking:{color:[.92,.86,.72],rough:1,fabric:3,ao:.06},
+  ribbon:{color:[.055,.047,.054],rough:1,fabric:3,ao:.12},
+  lips:{color:[.52,.24,.18],rough:1,fabric:1,ao:.07},
+  iris:{color:[.31,.15,.065],rough:.7,fabric:0,ao:.05}
+});
+export function mozartHead(x,y,z){
+  return [x*(1+.10*Math.exp(-(((y-.06)/.42)**2))-.14*Math.max(0,y)),
+    y,z*(1+.035*Math.exp(-(((y-.12)/.36)**2)))];
+}
+const mozSize=[20.5,23.5,18.9];
+function mozFace(x,y){return mozartHead(x,y,Math.sqrt(Math.max(.003,1-x*x-y*y))).map((v,i)=>v*mozSize[i])}
+export function mozartHairPoint(u,v){
+  const b=v*2*Math.PI,front=Math.max(0,Math.sin(b)),back=Math.max(0,-Math.sin(b));
+  const a=u*(1.76-.86*front**1.5+.30*back+.10*Math.cos(3*b));
+  return scale(mozartHead(Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b)),1.13+.038*Math.sin(16*b+6*a));
+}
+function mozartRoll(sign,y,index){
+  const points=[],radii=[];
+  for(let i=0;i<=28;i++){
+    const t=i/28,theta=sign*(t*Math.PI*3.1+index*.3),r=5.0*(1-.73*t);
+    points.push([sign*(20.0+r*Math.cos(theta)),y+r*Math.sin(theta),1.2+12*t]);
+    radii.push(3.0*(1-.78*t));
+  }
+  return lockMesh(points,radii,48,12);
+}
+// Long flared coat skirts move together with the torso; open at the front.
+function frockTail(sign){
+  return sampledMesh((u,v)=>{
+    const a=(.23+v*2.7)*sign;
+    const r=1+.32*u;
+    return [sign*2+Math.sin(a)*18*r,17+31*u,Math.cos(a)*11*r-2*u];
+  },24,30);
+}
+export class MozartScene extends MustachedMaestroScene{
+  constructor(canvas,onLost){
+    super(canvas,onLost);const gl=this.gl;
+    this.mozHead=upload(gl,surfaceMesh(mozartHead,36,56));
+    this.mozHair=upload(gl,sampledMesh(mozartHairPoint,44,68));
+    this.tails=[-1,1].map(s=>upload(gl,frockTail(s)));
+    this.curls=[];
+    for(const s of [-1,1])for(let i=0;i<3;i++){
+      this.curls.push({mesh:upload(gl,mozartRoll(s,-8+i*9,i)),material:i===0?mozartMaterials.creamHair:mozartMaterials.hair});
+    }
+    // Swept sculpted forelocks with individually tapered, rounded ends.
+    for(let i=0;i<7;i++){
+      const x=-17+i*5.3;
+      this.curls.push({mesh:upload(gl,lockMesh([[x-2,-13,-5],[x-5,-24,2],[x-1,-29,8],[x+5,-23,15],[x+4,-17,15]],[3.4,4.1,3.9,2.5,.12])),material:i%2?mozartMaterials.hair:mozartMaterials.creamHair});
+    }
+    this.meshes.push(this.mozHead,this.mozHair,...this.tails,...this.curls.map(c=>c.mesh));
+  }
+  draw(p){
+    const gl=this.gl;if(!gl||gl.isContextLost())return false;
+    const rect=this.canvas.getBoundingClientRect(),dpr=clamp(devicePixelRatio||1,1,3);
+    const w=clamp(Math.round(rect.width*dpr*1.4),64,1024),h=clamp(Math.round(rect.height*dpr*1.4),64,1024);
+    if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+    this.detail=clamp((rect.width-120)/190,0,1);
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);this.bound=null;
+    const m=mozartMaterials,{angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,opening,smile,nod,entryNod,tip}=p;
+    const bodyRot=mm(rz(rad(angle*.92)),mm(rx(.04+.16*soft-.06*loud),ry(.20*yaw)));
+    const torso=v3([p.torso[0],p.torso[1]-12],0),body=q=>add(torso,mv(bodyRot,q));
+    const be=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(body(q),size,mat,mm(bodyRot,basis),mesh);
+    for(const sign of [-1,1]){
+      const foot=[103+sign*11.5,165,4],hip=body([sign*8,19*torsoScale,-1]);
+      const knee=[(hip[0]+foot[0])*.5+sign*(1+3*soft),145+2*soft,3+4*soft];
+      this.bone(hip,knee,5.4,m.breeches,5.1);
+      this.bone(knee,[foot[0],163.5,5],3.4,m.stocking,3.35);
+      this.ell([foot[0]+sign*.65,166.7,8],[5.5,3.6,9.5],m.shoes,ry(sign*.23));
+      this.ell([foot[0]+sign*.65,163.7,10],[2.6,.9,2.25],m.gold,ry(sign*.23));
+    }
+    for(const tail of this.tails)be([0,0,0],[1,torsoScale,1],m.coat,I,tail);
+    const fit=[20.5,25*torsoScale,12.7];
+    this.ell(torso,fit,m.coat,bodyRot,this.coat);
+    this.ell(torso,fit,m.vest,bodyRot,this.shirtPanel);
+    this.ell(torso,fit,m.lapel,bodyRot,this.lapelL);
+    be([0,-24*torsoScale,1],[7.9,6.6,7.5],m.shirt);
+    be([0,-26.4*torsoScale,1],[5.9,6.5,5.6],m.skin);
+    // Embroidered sweeping trim, tiny flowers, and waistcoat buttons.
+    for(const s of [-1,1]){
+      for(let i=0;i<5;i++){
+        let y=(-16+i*7)*torsoScale,x=s*(10.7-.66*i),z=11.8+.38*i;
+        be([x,y,z],[1.0,2.6,.75],m.gold,rz(s*.49));
+        be([x+s*1.45,y+1.2,z-.3],[.7,1.7,.6],m.gold,rz(-s*.82));
+      }
+      for(let i=0;i<4;i++){
+        const y=(21+i*6)*torsoScale,x=s*(12.2+i*1.15),z=11.3+i*.3;
+        be([x,y,z],[1.0,2.8,.7],m.gold,rz(-s*.4));
+        be([x+s*1.8,y+1.3,z-.6],[.75,1.7,.6],m.gold,rz(s*.9));
+      }
+      be([s*6,-21*torsoScale,10.7],[6,3.0,2.6],m.shirt,rz(s*.38),this.bow);
+    }
+    for(let i=0;i<4;i++)be([.7,-16*torsoScale+i*2.5,13.2+i*.35],[3.4-i*.32,2.3,2.0],m.shirt,rz((i%2?-.2:.2)));
+    for(const y of [-4,3,10,16])be([0,y*torsoScale,13.4],[1.15,1.15,.8],m.gold);
+    const arm=(elbow,wrist,z,free)=>{
+      const s=free?1:-1,a=body([s*13.6,-15,0]),b=v3(elbow,z*.57),c=v3(wrist,z);
+      const dir=norm(sub(c,b)),side=norm(cross(dir,[0,0,1])),rot=boneBasis(b,c),cuff=add(c,scale(dir,-4.2));
+      this.tube(a,b,cuff,[5.6,4.3],m.coat);
+      this.ell(add(cuff,scale(dir,-1.3)),[4.35,2.2,4.4],m.gold,rot);
+      this.ell(cuff,[4.0,2.8,4.1],m.shirt,rot);
+      for(let i=0;i<5;i++){const t=i*2*Math.PI/5;this.ell(add(add(cuff,scale(side,3*Math.cos(t))),[0,0,2.4*Math.sin(t)]),[1.65,2.05,1.7],m.shirt,rot)}
+      this.ell(c,[3.9,4.2,3.2],m.skin,rot);
+      for(let i=0;i<4;i++){
+        const f=i-1.5,pos=add(add(c,scale(side,f*(free?1.65:1.35))),scale(dir,free?4.2-1.5*fold:2.5));
+        this.ell(pos,[.93,free?2.85-.8*fold:1.65,1.08],m.skin,mm(rot,rz(f*.12*(1-fold))));
+      }
+      this.ell(add(c,scale(side,3.5)),[1.4,2.55,1.2],m.skin,mm(rot,rz(-.38)));
+      return c;
+    };
+    const hand=arm(p.elbow,p.hand,8+4*breath+2*loud,false);arm(p.freeElbow,p.freeHand,10+5*breath+4*upLook,true);
+    const batonTip=v3(tip,hand[2]+2),base=add(hand,scale(norm(sub(batonTip,hand)),-3.2));
+    this.bone(base,hand,1.3,materials.handle,1.3);this.bone(hand,batonTip,.93,materials.baton,.93);
+    const center=v3([p.head[0],p.head[1]+4.2],6);
+    const headRot=mm(rz(rad(angle*.63+nod*.74)),mm(rx(.04+.11*soft+.10*entryNod-.18*upLook),ry(-.19*(1-Math.abs(yaw))+.88*yaw)));
+    const hp=q=>add(center,mv(headRot,q));
+    const he=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(hp(q),size,mat,mm(headRot,basis),mesh);
+    this.bone(hp([0,20,0]),body([0,-25,0]),5.8,m.skin,5.3);
+    // Tied queue with a black ribbon below the back of the wig.
+    he([0,15,-15],[8,11,7],m.darkHair,rz(.12));
+    he([-6,20,-16],[6,3.0,2.7],m.ribbon,rz(-.4),this.bow);
+    he([6,20,-16],[6,3.0,2.7],m.ribbon,rz(.4),this.bow);
+    he([0,20,-17],[2.7,2.5,2.5],m.ribbon);
+    he([0,0,0],mozSize,m.skin,I,this.mozHead);
+    he([0,0,0],mozSize,m.hair,I,this.mozHair);
+    for(const c of this.curls)he([0,0,0],[1,1,1],c.material,I,c.mesh);
+    const eyeOpen=clamp((aperture||2.7)/2.6,.08,1.15);
+    for(const s of [-1,1]){
+      const q=mozFace(s*.43,-.14);q[2]+=.8;
+      const rot=mm(ry(s*.1),rz(-s*.04));
+      he([q[0],q[1],q[2]-.45],[5.7,5.9,2.55],m.eyelid,rot);
+      he(q,[4.9,4.75*eyeOpen,2.5],m.sclera,rot);
+      const iris=[q[0]+.8*yaw,q[1]-.6*upLook,q[2]+2.2];
+      he(iris,[2.65,Math.min(3,3*eyeOpen),.98],m.iris,rot);
+      he([iris[0],iris[1],iris[2]+.68],[1.3,Math.min(1.5,1.5*eyeOpen),.55],m.pupil,rot);
+      if(eyeOpen>.3)he([iris[0]-.55,iris[1]-.64,iris[2]+1.07],[.49,.49,.22],maestroMaterials.glint);
+      const lift=(p.browLift||0)*.42,knit=(p.knit||1)*.18;
+      this.swept([[s*15,-8.9-lift,13.8],[s*9.5,-12-lift,16.3],[s*3.6,-9.8-lift+knit,18.5]].map(hp),[.24,1.8,.73],m.brow);
+      const cheek=mozFace(s*.57,.25);cheek[2]+=.22;
+      he(cheek,[3.3,1.6,.7],m.blush,ry(s*.3));
+    }
+    he([0,3.4,19.5],[3.0,5.6,3.6],m.skin,rx(-.13),this.humanNose);
+    he([0,6.8,22.0],[3.3,2.8,2.65],m.skin);
+    const mouth=[];
+    for(let i=0;i<=6;i++){
+      const u=i/6,x=-.30+.60*u,y=.53+.065*Math.sin(Math.PI*u)-.014*smile*(1-Math.sin(Math.PI*u))+.008*opening;
+      const q=mozFace(x,y);q[2]+=.55;mouth.push(hp(q));
+    }
+    this.swept(mouth,[.10,.40,.60,.65,.58,.36,.10],m.lips);
+    return true;
+  }
+}
