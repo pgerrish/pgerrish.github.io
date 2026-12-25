@@ -57,69 +57,108 @@ export function mappedBeatCues(sync){
 }
 const smooth=t=>t*t*(3-2*t);
 function mix(a,b,t){return a+(b-a)*t;}
-// A precise ictus at each anchor, a rounded rebound, and a preparatory
-// sweep toward the next anchor. Interpolate over local performed intervals.
-export function conductingPose(cues,seconds,duration=Infinity){
-  if(!cues.length||!Number.isFinite(seconds)||seconds>=duration)return {x:ready[0],y:ready[1],accent:0,beat:-1,phase:0};
+const pulseStrength=c=>c?.down?1:.43;
+
+// A positive value means "move forward"; a negative value means "broaden".
+// Compare the local performed beat periods, not a metronome or note density.
+// The next interval is known in an aligned recording; use it to prepare
+// the player before the upcoming ictus, without changing the audio clock.
+export function tempoProfile(cues){
+  const interval=i=>{
+    const d=cues[i+1]?.at-cues[i]?.at;
+    return Number.isFinite(d)&&d>=.09&&d<=6?Math.log(d):null;
+  };
+  return cues.map((_,i)=>{
+    const before=interval(i-1),after=interval(i);
+    if(before===null||after===null)return 0;
+    const earlier=interval(i-2)??before, later=interval(i+1)??after;
+    const change=.78*before+.22*earlier-(.78*after+.22*later);
+    const magnitude=Math.max(0,Math.abs(change)-.022);
+    return Math.sign(change)*limit(magnitude/.21,0,1);
+  });
+}
+
+// A continuous, phase-locked conducting gesture. The expressive anticipation
+// peaks before a tempo transition; the baton still strikes every exact cue.
+export function conductingPose(cues,seconds,duration=Infinity,profile=tempoProfile(cues)){
+  const rest={x:ready[0],y:ready[1],accent:0,beat:-1,phase:0,intent:0,breath:0,sway:0};
+  if(!cues.length||!Number.isFinite(seconds)||seconds>=duration)return rest;
   const i=floorAt(cues,seconds);
   if(i<0){
-    const first=cues[0], p=smooth(limit(1-(first.at-seconds)/.35,0,1));
-    return {x:mix(ready[0],first.tip[0],p),y:mix(ready[1],first.tip[1],p),accent:0,beat:-1,phase:p};
+    const first=cues[0],p=smooth(limit(1-(first.at-seconds)/.42,0,1));
+    return {...rest,x:mix(ready[0],first.tip[0],p),y:mix(ready[1],first.tip[1],p),
+      accent:p*p,breath:Math.sin(Math.PI*p),phase:p,intent:(profile[0]||0)*p};
   }
-  const a=cues[i], b=cues[i+1];
-  const end=b?.at??Math.min(duration,a.at+(i?Math.max(.15,a.at-cues[i-1].at):.6));
-  const p=limit((seconds-a.at)/Math.max(.001,end-a.at),0,1);
-  const target=b?.tip??ready;
-  // At phase 0 and 1 there is zero offset; hence exact synchronization.
-  const x=mix(a.tip[0],target[0],smooth(p));
-  const rebound=(a.down?19:12)*Math.sin(Math.PI*p)*Math.exp(-1.5*p);
-  const y=mix(a.tip[1],target[1],smooth(p))-rebound;
-  return {x,y,accent:(a.down?1:.35)*Math.exp(-7*p),beat:a.beat,phase:p};
+  const a=cues[i],b=cues[i+1],after=b?.at??Math.min(duration,a.at+(i?Math.max(.15,a.at-cues[i-1].at):.6));
+  const p=limit((seconds-a.at)/Math.max(.001,after-a.at),0,1);
+  const target=b?.tip??ready, targetStrength=b?pulseStrength(b):0;
+  // Ease toward the *next* expressive state early in the preceding beat,
+  // so the face, free hand and torso prepare a change rather than react late.
+  const intent=mix(profile[i]||0,b?profile[i+1]||0:0,smooth(limit(p/.73,0,1)));
+  const accent=pulseStrength(a)*Math.pow(1-p,4)+targetStrength*Math.pow(p,4);
+  const travel=smooth(p), breath=Math.sin(Math.PI*p);
+  const sway=mix((a.tip[0]-32)/28,b?(b.tip[0]-32)/28:0,travel);
+  // For a ritardando the rebound is generous and sustained; acceleration
+  // uses a lighter, more compact trajectory. Offsets vanish at the anchors.
+  const breadth=1-.28*intent, arc=(a.down?22:15)*breadth*Math.sin(Math.PI*p)*Math.exp(-.9*p);
+  const lateral=4*breadth*Math.sin(2*Math.PI*p);
+  return {x:mix(a.tip[0],target[0],travel)+lateral,y:mix(a.tip[1],target[1],travel)-arc,
+    accent,beat:a.beat,phase:p,intent,breath,sway};
 }
 
 const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
-  <linearGradient id="vc-coat" x2="1" y2="1"><stop stop-color="#364766"/><stop offset="1" stop-color="#101b2f"/></linearGradient>
-  <linearGradient id="vc-face" x2=".5" y2="1"><stop stop-color="#ffe1bd"/><stop offset="1" stop-color="#ecad83"/></linearGradient>
-  <filter id="vc-shadow" x="-25%" y="-25%" width="150%" height="155%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#13243a" flood-opacity=".28"/></filter>
+  <linearGradient id="vc-coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#33353b"/><stop offset=".55" stop-color="#151619"/><stop offset="1" stop-color="#08090b"/></linearGradient>
+  <linearGradient id="vc-lapel" x2="1" y2=".5"><stop stop-color="#5a5c64"/><stop offset=".4" stop-color="#222329"/><stop offset="1" stop-color="#111215"/></linearGradient>
+  <linearGradient id="vc-face" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#b9764a"/><stop offset=".55" stop-color="#98532f"/><stop offset="1" stop-color="#68351f"/></linearGradient>
+  <linearGradient id="vc-tie" x2="1" y2="1"><stop stop-color="#52a5ff"/><stop offset=".4" stop-color="#1964cc"/><stop offset="1" stop-color="#0c3588"/></linearGradient>
+  <filter id="vc-shadow" x="-25%" y="-25%" width="150%" height="155%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#172237" flood-opacity=".26"/></filter>
  </defs>
  <g filter="url(#vc-shadow)" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Tiny cutaway tails and shoes; no background rectangle. -->
-  <path d="M82 143L78 164Q86 171 97 165L103 149L112 166Q122 171 133 164L127 143" fill="#19273c" stroke="#101a2b" stroke-width="2"/>
-  <path d="M78 161Q67 163 70 171L95 171L97 165M112 165L113 171L139 171Q141 163 131 161" fill="#182233" stroke="#0e1624" stroke-width="2"/>
+  <!-- The feet stay grounded as the knees absorb the conductor's weight shift. -->
+  <path data-vc="legs" d="M88 136L83 153L82 168M115 136L122 152L125 168" fill="none" stroke="#090a0c" stroke-width="15"/>
+  <path data-vc="leg-seam" d="M88 136L83 153L82 168M115 136L122 152L125 168" fill="none" stroke="#34363d" stroke-width="2"/>
+  <path d="M76 163Q64 166 68 172L91 172Q94 168 89 164Z M121 164Q119 170 121 173L142 173Q145 168 137 165Z" fill="#111216" stroke="#090a0c" stroke-width="1.5"/>
   <g data-vc="body">
-    <path d="M96 79Q75 79 64 91L68 133Q68 143 81 151L102 145L118 151Q135 142 137 130L138 94Q129 81 112 79Z" fill="url(#vc-coat)" stroke="#152238" stroke-width="2.4"/>
-    <path d="M91 80L102 126L117 80" fill="#f8f4ed" stroke="#c2c9d0" stroke-width="1.5"/>
-    <path d="M89 81L80 91L90 99L84 105L102 128L99 99Z M117 81L127 90L116 100L122 107L102 128L107 100Z" fill="#52617a" stroke="#23324b" stroke-width="1.5"/>
-    <path d="M102 87L94 83L94 94L102 90L111 94L111 83Z" fill="#2377d8" stroke="#164e9d" stroke-width="1.4"/>
-    <circle cx="102" cy="87.5" r="3" fill="#5aabf3"/>
-    <path d="M102 109L102 131" stroke="#b6bcc9" stroke-width="1.2"/><circle cx="102" cy="132" r="2.5" fill="#bac5d9"/>
-    <path d="M94 77L94 67H112V77Q105 86 94 77" fill="#edb38e" stroke="#ad6f55" stroke-width="1.6"/>
-    <ellipse cx="81" cy="52" rx="5.5" ry="7" fill="#efb58c" stroke="#b77558" stroke-width="1.5"/>
-    <ellipse cx="125" cy="52" rx="5.5" ry="7" fill="#efb58c" stroke="#b77558" stroke-width="1.5"/>
-    <path d="M80 42Q78 22 96 19Q123 12 128 38L125 57Q122 76 103 77Q84 75 81 57Z" fill="url(#vc-face)" stroke="#9d6247" stroke-width="2"/>
-    <path d="M80 48Q69 30 78 20Q82 11 94 8Q100 5 110 9Q126 2 135 15Q143 28 126 45L121 33Q105 37 96 25Q90 37 83 39Z" fill="#a6b4ca" stroke="#596a85" stroke-width="2"/>
-    <path d="M82 26Q89 11 101 17M101 16Q115 8 127 17M107 23Q119 18 130 23" stroke="#e1e7ef" stroke-width="2.5" fill="none"/>
-    <path d="M89 45Q93 42 98 45M108 45Q114 42 119 45" stroke="#5f4c46" stroke-width="2" fill="none"/>
-    <ellipse cx="94" cy="51" rx="2.5" ry="3.5" fill="#26374c"/><ellipse cx="114" cy="51" rx="2.5" ry="3.5" fill="#26374c"/>
-    <circle cx="94.5" cy="49.9" r=".8" fill="#fff"/><circle cx="114.5" cy="49.9" r=".8" fill="#fff"/>
-    <path d="M103 49L100 58Q104 60 108 58" fill="none" stroke="#bb7c60" stroke-width="1.6"/>
-    <path d="M95 64Q103 71 112 63" stroke="#704450" stroke-width="2" fill="none"/>
-    <ellipse cx="87" cy="58" rx="5" ry="2.8" fill="#e28c79" opacity=".48"/><ellipse cx="121" cy="58" rx="5" ry="2.8" fill="#e28c79" opacity=".48"/>
+   <path d="M93 76Q80 78 70 86L74 114L73 142Q82 149 95 144L103 137L113 146Q127 149 135 141L131 112L137 88Q128 79 115 77Z" fill="url(#vc-coat)" stroke="#090a0d" stroke-width="2"/>
+   <path d="M91 79L102 127L116 79" fill="#f6f1e8" stroke="#bdc2c9" stroke-width="1.1"/>
+   <path d="M101 89L105 89L109 117L102 123L97 116Z" fill="url(#vc-tie)" stroke="#0d3d91" stroke-width="1.1"/>
+   <path d="M99 85L107 85L107 91L102 93L98 90Z" fill="url(#vc-tie)" stroke="#0d3d91" stroke-width="1.2"/>
+   <path d="M91 78L81 85L93 98L87 103L102 128L97 99Z M116 78L128 86L115 98L122 104L103 128L109 98Z" fill="url(#vc-lapel)" stroke="#101116" stroke-width="1.3"/>
+   <path d="M85 126L94 125M118 126L128 127M123 100L130 100" fill="none" stroke="#555861" stroke-width="1.3"/>
+   <circle cx="102" cy="128" r="2" fill="#8d8d92"/><circle cx="102" cy="137" r="1.5" fill="#494c53"/>
+   <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#854628" stroke="#63331e" stroke-width="1.3"/>
   </g>
-  <g data-vc="left">
-    <path d="M132 95Q143 112 151 107L160 91" fill="none" stroke="#152238" stroke-width="15"/>
-    <path d="M132 95Q143 112 151 107L160 91" fill="none" stroke="#394c69" stroke-width="10"/>
-    <path d="M158 95L162 89" stroke="#f6f3ed" stroke-width="8"/>
-    <path d="M158 89L156 82Q157 79 160 82L165 85L171 79Q174 78 173 83L169 91Q166 97 161 94Z" fill="#f4c299" stroke="#ad7358" stroke-width="1.5"/>
+  <g data-vc="head">
+   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#995632" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#995632" stroke="#67351f" stroke-width="1.35"/>
+   <path d="M82 42Q80 21 102 20Q124 20 126 41L124 58Q119 73 104 76Q89 73 83 57Z" fill="url(#vc-face)" stroke="#64341f" stroke-width="1.8"/>
+   <path d="M83 47Q77 37 79 25Q82 13 98 13Q113 8 124 18Q132 28 125 44L121 34Q116 24 104 28Q94 26 85 37Z" fill="#202024" stroke="#111116" stroke-width="2"/>
+   <path d="M85 28Q92 16 103 18M104 18Q116 15 123 23M89 32Q97 24 104 26" fill="none" stroke="#5c5b60" stroke-width="1.5"/>
+   <path data-vc="brow-left" d="M89 43Q94 41 99 43" fill="none" stroke="#382017" stroke-width="2.3"/>
+   <path data-vc="brow-right" d="M109 43Q115 41 120 43" fill="none" stroke="#382017" stroke-width="2.3"/>
+   <ellipse data-vc="eye-left" cx="94" cy="49" rx="5" ry="2.8" fill="#efe0d3" stroke="#643721" stroke-width=".7"/>
+   <ellipse data-vc="eye-right" cx="115" cy="49" rx="5" ry="2.8" fill="#efe0d3" stroke="#643721" stroke-width=".7"/>
+   <circle data-vc="pupil-left" cx="94" cy="49" r="2" fill="#261b17"/><circle data-vc="pupil-right" cx="115" cy="49" r="2" fill="#261b17"/>
+   <path d="M103 48L100 57Q104 60 109 57" fill="none" stroke="#703921" stroke-width="1.5"/>
+   <path data-vc="mouth" d="M96 64Q103 63 111 64Q104 66 96 64Z" fill="#542b24" stroke="#63332a" stroke-width="1.15"/>
+   <path d="M94 69Q103 72 111 69" fill="none" stroke="#723e27" opacity=".75" stroke-width="1"/>
+   <path d="M87 56Q89 59 93 59M119 59Q122 57 122 55" fill="none" stroke="#c18259" opacity=".45" stroke-width="1.3"/>
   </g>
-  <path data-vc="sleeve-edge" d="M73 94Q55 110 43 103" stroke="#18253b" stroke-width="16" fill="none"/>
-  <path data-vc="sleeve" d="M73 94Q55 110 43 103" stroke="#415472" stroke-width="11" fill="none"/>
-  <path data-vc="cuff" d="M47 103L43 103" stroke="#f4f1eb" stroke-width="8" fill="none"/>
-  <line data-vc="baton-edge" x1="43" y1="103" x2="32" y2="28" stroke="#544736" stroke-width="3.2"/>
-  <line data-vc="baton" x1="43" y1="103" x2="32" y2="28" stroke="#fff5d8" stroke-width="1.6"/>
-  <circle data-vc="hand" cx="43" cy="103" r="6.1" fill="#f3c49d" stroke="#ad7358" stroke-width="1.6"/>
-  <path data-vc="thumb" d="M39 101Q43 98 46 101" stroke="#b97b5e" stroke-width="1.2" fill="none"/>
+  <path data-vc="free-edge" d="M134 89Q145 111 153 104" stroke="#090a0d" stroke-width="14" fill="none"/>
+  <path data-vc="free-sleeve" d="M134 89Q145 111 153 104" stroke="#26282d" stroke-width="9.5" fill="none"/>
+  <path data-vc="free-cuff" d="M148 108L153 104" stroke="#eeece8" stroke-width="7.5" fill="none"/>
+  <g data-vc="free-hand" transform="translate(153 104)">
+   <path d="M-5 2Q-7 -3 -7 -10Q-6 -13 -4 -10L-1 -5L-1 -13Q1 -16 3 -12L4 -6L8 -10Q11 -10 10 -6L7 -1Q6 5 2 6Z" fill="#9d5a36" stroke="#653923" stroke-width="1.2"/>
+   <path d="M-1 -4Q2 -3 4 0" fill="none" stroke="#724125" stroke-width=".9"/>
+  </g>
+  <path data-vc="sleeve-edge" d="M73 89Q54 112 44 103" stroke="#090a0d" stroke-width="15.5" fill="none"/>
+  <path data-vc="sleeve" d="M73 89Q54 112 44 103" stroke="#26282d" stroke-width="10.5" fill="none"/>
+  <path data-vc="cuff" d="M47 103L43 103" stroke="#f0ede7" stroke-width="8" fill="none"/>
+  <line data-vc="baton-edge" x1="43" y1="103" x2="32" y2="28" stroke="#584c3c" stroke-width="3.2"/>
+  <line data-vc="baton" x1="43" y1="103" x2="32" y2="28" stroke="#faf1d8" stroke-width="1.55"/>
+  <circle data-vc="hand" cx="43" cy="103" r="6" fill="#9d5a36" stroke="#653923" stroke-width="1.3"/>
+  <path data-vc="thumb" d="M39 101Q43 98 46 101" stroke="#6e3c25" stroke-width="1.2" fill="none"/>
  </g>
 </svg>`;
 export class VirtualConductor{
@@ -132,7 +171,7 @@ export class VirtualConductor{
   attach({button,cues,duration,time,playing}){
     this.detach();
     if(!button||!cues.length){if(button)button.hidden=true;return;}
-    this.button=button;this.cues=cues;this.duration=duration;this.time=time;this.playing=playing;
+    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.duration=duration;this.time=time;this.playing=playing;
     button.hidden=false;button.onclick=()=>this.toggle();
     const el=this.el=document.createElement("div");
     el.className="virtual-conductor";el.id="virtual-conductor";
@@ -200,20 +239,64 @@ export class VirtualConductor{
   }
   draw(){
     if(!this.el||this.el.hidden)return;
-    const pose=conductingPose(this.cues,this.time(),this.duration),{x,y,accent}=pose;
-    const from=[72,94],vx=x-from[0],vy=y-from[1],len=Math.max(1,Math.hypot(vx,vy)),baton=Math.min(34,len*.65);
-    const hx=x-vx/len*baton,hy=y-vy/len*baton,ex=(from[0]+hx)/2-6,ey=(from[1]+hy)/2+13;
-    const {parts}=this;
-    const sleeve=`M72 94Q${ex.toFixed(2)} ${ey.toFixed(2)} ${hx.toFixed(2)} ${hy.toFixed(2)}`;
+    const time=this.time();
+    const pose=conductingPose(this.cues,time,this.duration,this.profile);
+    const {x,y,accent,intent,breath,sway}=pose,{parts}=this;
+    const faster=Math.max(0,intent),slower=Math.max(0,-intent);
+    // Ground the feet, bend the knees and lead with the shoulder. The head
+    // counter-rotates and looks into the upcoming entrance, not at a fixed point.
+    const dx=3.5*sway+3.5*faster-2.7*slower,dy=2.3*accent-2.1*breath+2.2*faster-2.8*slower;
+    const angle=5.5*sway+10*faster-8*slower,rad=angle*Math.PI/180;
+    const bodyPoint=(a,b)=>{
+      const u=a-103,v=b-139;
+      return [103+dx+u*Math.cos(rad)-v*Math.sin(rad),139+dy+u*Math.sin(rad)+v*Math.cos(rad)];
+    };
+    const transform=`translate(${dx} ${dy}) rotate(${angle} 103 139)`;
+    parts.body.setAttribute("transform",transform);
+    const hipL=bodyPoint(88,137),hipR=bodyPoint(115,137);
+    const legs=`M${hipL.join(" ")} L${83+dx*.5} ${153+dy*.2} L82 166 M${hipR.join(" ")} L${122+dx*.45} ${153+dy*.2} L127 166`;
+    parts.legs.setAttribute("d",legs);parts["leg-seam"].setAttribute("d",legs);
+    const nod=6*accent-4.5*breath+5*faster-6*slower;
+    parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74)`);
+    // Focused brow, gaze and breath. Anticipatory lift for acceleration,
+    // and a deliberate, wide-eyed invitation to linger for rallentando.
+    const browLift=1.6*breath+3.1*slower+2*faster,knit=1+2.1*faster+1.1*accent;
+    parts["brow-left"].setAttribute("d",`M89 ${42-browLift} Q94 ${39.5-browLift} 99 ${42-browLift+knit}`);
+    parts["brow-right"].setAttribute("d",`M109 ${42-browLift+knit} Q115 ${39.5-browLift} 120 ${42-browLift}`);
+    const blinkPhase=((Math.max(0,time)+1.1)%5.8),blink=blinkPhase<.17?Math.sin(Math.PI*blinkPhase/.17):0;
+    const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster)*(1-.94*blink));
+    for(const side of ["left","right"]){
+      const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
+      eye.setAttribute("ry",aperture);pupil.setAttribute("cx",cx+limit((x-32)/24,-1.25,1.25));
+      pupil.setAttribute("cy",49+limit((y-78)/60,-.8,.8));pupil.setAttribute("opacity",Math.max(.05,1-blink));
+    }
+    const opening=.7+1.8*breath+2.1*slower+.9*faster;
+    const mouthTilt=.8*faster-.55*slower;
+    parts.mouth.setAttribute("d",`M96 ${64+mouthTilt} Q103 ${63-opening*.35} 111 ${64-mouthTilt} Q104 ${64+opening} 96 ${64+mouthTilt}Z`);
+    // Baton hand: an articulated shoulder / elbow / wrist. The final tip
+    // position is always pose.x/y, even as the body leans and prepares.
+    const from=bodyPoint(73,89),vx=x-from[0],vy=y-from[1],len=Math.max(1,Math.hypot(vx,vy)),baton=Math.min(35,len*.64);
+    const hx=x-vx/len*baton,hy=y-vy/len*baton;
+    const ex=mix(from[0],hx,.5)-7-4*slower,ey=mix(from[1],hy,.5)+11+4*slower-3*faster;
+    const sleeve=`M${from.join(" ")} Q${ex} ${ey} ${hx} ${hy}`;
     for(const name of ["sleeve","sleeve-edge"])parts[name].setAttribute("d",sleeve);
-    parts.cuff.setAttribute("d",`M${hx+3} ${hy+2}L${hx} ${hy}`);
+    parts.cuff.setAttribute("d",`M${mix(hx,ex,.18)} ${mix(hy,ey,.18)} L${hx} ${hy}`);
     for(const name of ["baton","baton-edge"]){const n=parts[name];n.setAttribute("x1",hx);n.setAttribute("y1",hy);n.setAttribute("x2",x);n.setAttribute("y2",y);}
     parts.hand.setAttribute("cx",hx);parts.hand.setAttribute("cy",hy);
     parts.thumb.setAttribute("d",`M${hx-3} ${hy-2}Q${hx} ${hy-5} ${hx+3} ${hy-2}`);
-    parts.left.setAttribute("transform",`rotate(${-12*accent+4*Math.sin(pose.phase*Math.PI)} 132 95)`);
-    parts.body.setAttribute("transform",`translate(0 ${2*accent})`);
-    // Expose the current musical phase for accessibility-neutral diagnostics.
+    // Free hand: gather in and urge forward on acceleration; open the arm
+    // and hold the palm up when the upcoming beats broaden. The approach
+    // starts before the tempo changes and relaxes on the new beat.
+    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway,133,164);
+    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent,69,119);
+    const elbowX=limit(mix(shoulder[0],fx,.55)+4+5*slower,137,166);
+    const elbowY=mix(shoulder[1],fy,.5)+13-5*faster;
+    const free=`M${shoulder.join(" ")} Q${elbowX} ${elbowY} ${fx} ${fy}`;
+    parts["free-edge"].setAttribute("d",free);parts["free-sleeve"].setAttribute("d",free);
+    parts["free-cuff"].setAttribute("d",`M${mix(fx,elbowX,.18)} ${mix(fy,elbowY,.18)} L${fx} ${fy}`);
+    parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath})`);
     this.el.dataset.beat=String(pose.beat+1);this.el.dataset.phase=pose.phase.toFixed(4);
+    this.el.dataset.tempoIntent=intent.toFixed(4);
   }
   refresh(){
     if(!this.el||!this.enabled)return;

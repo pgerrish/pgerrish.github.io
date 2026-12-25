@@ -1,7 +1,7 @@
 import {answerLibraryRequest,libraryRequest} from "./orchestra-library.js?v=repertoire-4";
 import {clamp,durationText,pitchName} from "./music.js";
 import {Conductor,floorAt} from "./conductor.js";
-import {mappedBeatCues} from "./virtual-conductor.js?v=baton-2";
+import {mappedBeatCues} from "./virtual-conductor.js?v=baton-3";
 import {EnsemblePlayer,prepareEnsemble} from "./ensemble-playback.js";
 import {asMXL,checkMap,openRehearsal,saveRehearsal} from "./rehearsal-file.js";
 

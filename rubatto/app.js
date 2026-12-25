@@ -1,11 +1,11 @@
 import {pairedTimeline} from "./paired-score.js";
-import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-2";
+import {VirtualConductor,scoreBeatCues} from "./virtual-conductor.js?v=baton-3";
 import {prepareEnsemble} from "./ensemble-playback.js";
 import {RehearsalAudio} from "./rehearsal-audio.js";
 import {bindRehearsal,conductTools,rehearsalTools,sourcePicker,rehearsalFiles,updateRehearsal,rehearsalFrame} from "./paired-reader.js";
 import {libraryRequest,pairCard} from "./orchestra-library.js?v=repertoire-4";
 import {shortTitle,cardArt} from "./card-art.js?v=edit-1";
-import {createOrchestra} from "./orchestra.js?v=baton-2";
+import {createOrchestra} from "./orchestra.js?v=baton-3";
 import {scores as factoryScores} from "./scores.js";
 import {backupData,loadStarterLibrary} from "./library-data.js";
 import {encodeLibraryZip} from "./library-zip.js";
