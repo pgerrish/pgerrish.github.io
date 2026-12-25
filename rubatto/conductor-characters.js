@@ -2,11 +2,11 @@
 // The artwork is separate from timing, score analysis, preferences and audio.
 export const conductorCharacters=Object.freeze([
   Object.freeze({id:"maestro",label:"Original maestro",eyeRx:5,eyeRy:1}),
-  Object.freeze({id:"tall",label:"Tall maestro",eyeRx:4.8,eyeRy:1.06}),
   Object.freeze({id:"woman",label:"Woman conductor",eyeRx:5.3,eyeRy:1.18}),
   Object.freeze({id:"mustache",label:"Mustachioed maestro",eyeRx:5.8,eyeRy:1.4}),
-  Object.freeze({id:"beethoven",label:"Beethoven",eyeRx:5.1,eyeRy:.78}),
-  Object.freeze({id:"mozart",label:"Mozart",eyeRx:5.5,eyeRy:1.3}),
+  Object.freeze({id:"beethoven",label:"Ludwig",eyeRx:5.1,eyeRy:.78}),
+  Object.freeze({id:"mozart",label:"Wolfgang",eyeRx:5.5,eyeRy:1.3}),
+  Object.freeze({id:"fanny",label:"Fanny",eyeRx:5.1,eyeRy:1.1}),
   Object.freeze({id:"snoopy",label:"Snoopy",eyeRx:1.5,eyeRy:.85,paw:true})
 ]);
 export const characterFor=id=>conductorCharacters.find(c=>c.id===(id==="homer"?"mustache":id))??conductorCharacters[0];
@@ -34,14 +34,6 @@ const features=({brow="#312721",browWidth=3.8,eye="#fff8ef",eyeOutline="#513728"
  </g>`;
 const ears=(fill,stroke)=>`<ellipse data-vc="ear-left" cx="83" cy="53" rx="5.2" ry="7" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/><ellipse data-vc="ear-right" cx="124" cy="53" rx="5.2" ry="7" fill="${fill}" stroke="${stroke}" stroke-width="1.35"/>`;
 
-const tallHead=`<g data-vc="head">
- <path d="M80 35Q75 15 90 8Q110 0 125 14Q135 23 131 48L134 78Q122 88 115 76L88 79Q75 87 72 76Q82 52 80 35Z" fill="#17171d" stroke="#07080b" stroke-width="2"/>
- <path d="M79 39Q83 18 101 16Q124 16 128 36L125 58Q120 76 104 81Q91 77 85 62Z" fill="#e7ba91" stroke="#69432e" stroke-width="1.8"/>
- ${ears("#dcaa83","#70472e")}
- <path d="M80 43Q75 25 82 16Q91 5 106 9Q125 6 130 23L125 42L121 27Q110 24 105 18Q95 27 85 32L84 44Z" fill="#111217" stroke="#07080b" stroke-width="1.8"/>
- <path d="M84 17Q95 9 106 12M113 13Q125 20 125 30M77 54L77 73M128 54L129 72" stroke="#4a4c56" stroke-width="1.5" fill="none"/>
- ${features({brow:"#17171a",browWidth:4.9,eye:"#fff5e7",pupil:"#292221",nose:'<path d="M104 47Q101 52 100 58Q104 62 110 58" fill="none" stroke="#87543b" stroke-width="1.45"/>',detail:'<path d="M99 73Q105 75 111 72" fill="none" stroke="#a57458" stroke-width="1.2"/>'})}
- </g>`;
 const womanBody=`<g data-vc="body">
  <path d="M99 69L96 78Q82 78 70 86L76 96Q85 103 91 108L87 121Q78 139 76 158Q98 166 130 158Q129 138 119 120L115 108Q125 100 137 88Q126 78 111 78L110 69Z" fill="#ebc0a2" stroke="#6d4233" stroke-width="1.4"/>
  <path d="M91 79Q102 91 115 79L127 83L136 89L124 99L118 95L115 113Q126 136 136 158Q103 166 69 158Q79 137 90 113L88 95L80 100L70 88L83 81Z" fill="#191a21" stroke="#08090e" stroke-width="2"/>
@@ -101,6 +93,23 @@ const mozartFace=`<g data-vc="head">
  ${[-1,1].map(s=>[39,51,63].map(y=>`<path d="M${103+s*23} ${y-6}q${s*11} -3 ${s*10} 5q${-s*2} 8 ${-s*9} 4q${-s*6} -5 ${s*1} -7q${s*4} -2 ${s*3} 3" fill="#fffdfa" stroke="#aaa79d" stroke-width="1.3"/>`).join("")).join("")}
  ${features({brow:"#715034",browWidth:3.4,eye:"#fff8ea",pupil:"#70401c",pupilR:2.7,rx:5.5,ry:3.8,nose:'<path d="M104 48Q100 55 102 58Q106 60 109 56" fill="#e5ae82" stroke="#aa7454" stroke-width="1.2"/>',mouth:"#b65f4e",mouthLine:"#8e4936",detail:'<path d="M89 58L94 59M114 59L120 58" fill="none" stroke="#e89b82" stroke-width="1.8"/>'})}
  </g>`;
+const fannyBody=`<g data-vc="body">
+ <path d="M94 72Q78 75 69 88L79 105L89 111L75 137L63 164Q102 174 142 164L131 138L116 111L129 105L138 88Q126 76 112 72Z" fill="#25252b" stroke="#101016" stroke-width="2"/>
+ <path d="M94 73V66H113V73L120 79L104 99L87 79Z" fill="#e8bf9e" stroke="#986b53" stroke-width="1.3"/>
+ <path d="M86 77Q94 93 104 107Q113 93 121 77L131 84Q117 100 104 115Q90 99 76 84Z" fill="#878a80" stroke="#bfc0b3" stroke-width="1.6" stroke-dasharray="2 1.3"/>
+ <path d="M95 73Q104 76 113 73" fill="none" stroke="#2c2520" stroke-width="3"/>
+ <circle cx="104" cy="75" r="1.6" fill="#c3a46c"/>
+ <path d="M89 114L75 163M100 116L95 168M109 116L112 168M118 114L131 163" fill="none" stroke="#3d3d43" stroke-width="1.2"/>
+ </g>`;
+const fannyFace=`<g data-vc="head">
+ <path d="M77 37Q66 16 87 10Q103 1 123 10Q141 18 132 40L136 67Q131 83 115 75L89 79Q72 83 71 66Z" fill="#2d211e" stroke="#181311" stroke-width="1.8"/>
+ <path d="M84 40Q84 19 103 17Q123 19 126 39L124 57Q118 73 104 77Q90 72 84 57Z" fill="#e8bf9e" stroke="#936a51" stroke-width="1.5"/>
+ <path d="M81 44Q73 30 80 18Q90 8 103 10Q117 5 130 19Q136 31 125 43L120 30Q108 23 103 17Q96 29 85 34L84 44Z" fill="#30231e" stroke="#1b1512" stroke-width="1.5"/>
+ <path d="M103 10L103 17M102 14Q90 16 82 30M104 14Q118 16 126 30" fill="none" stroke="#9c7960" stroke-width="1.2"/>
+ ${ears("#e1ae8b","#9a6b51")}
+ ${[-1,1].map(s=>[38,47,56,65,74].map(y=>`<path d="M${103+s*21} ${y-5}q${s*9} -3 ${s*8} 4q-1 7 ${-s*8} 4q${-s*4} -4 ${s*1} -6" fill="none" stroke="#30221d" stroke-width="4.7"/><path d="M${103+s*24} ${y-5}q${s*6} 4 0 7" fill="none" stroke="#624738" stroke-width=".9"/>`).join("")).join("")}
+ ${features({brow:"#493128",browWidth:2.4,eye:"#fff4e3",eyeOutline:"#6c4837",pupil:"#513222",pupilR:2.25,rx:5.1,ry:2.9,nose:'<path d="M104 47Q101 53 101 58Q104 60 108 57" fill="none" stroke="#ac795c" stroke-width="1.25"/>',mouth:"#a45f50",mouthLine:"#834737"})}
+ </g>`;
 // Soft studio light from the upper left, reflected cool light below and
 // rounded falloff toward the silhouette. These materials stay attached to
 // each articulated SVG shape, so the shading follows every pose and scales
@@ -159,10 +168,6 @@ const rig=(base,sx,sy)=>base.replace('<g filter="url(#vc-shadow)"','<g data-vc-r
 export function conductorArt(base,id){
  const character=characterFor(id).id;
  if(character==="maestro")return base;
- if(character==="tall"){
-   let s=block(block(base,"body",bodyBow("#d7a27c","#69432e")),"head",tallHead);
-   return rig(colors(s,{"#ca946b":"#e7ba91","#653923":"#69432e","#724125":"#855438","#6e3c25":"#855438"}),.73,1.045);
- }
  if(character==="woman"){
    let s=block(block(base,"body",womanBody),"head",womanHead);
    s=colors(s,{"#ca946b":"#f0c8a9","#653923":"#895239","#724125":"#b47960","#6e3c25":"#b47960","#eeece8":"#24242c","#f0ede7":"#24242c"});
@@ -182,6 +187,11 @@ export function conductorArt(base,id){
    let s=block(block(base,"body",mozartBody),"head",mozartFace);
    s=colors(s,{"#ca946b":"#f2c29a","#653923":"#a87658","#724125":"#a87658","#6e3c25":"#a87658","#26282d":"#851b32","#34363d":"#851b32"});
    return rig(s,.90,.96);
+ }
+ if(character==="fanny"){
+   let s=block(block(base,"body",fannyBody),"head",fannyFace);
+   s=colors(s,{"#ca946b":"#e8bf9e","#653923":"#936a51","#724125":"#936a51","#6e3c25":"#936a51","#26282d":"#25252b"});
+   return rig(s,.89,.98);
  }
  let s=block(block(base,"body",snoopyBody),"head",snoopyHead).replace("</defs>",dogMaterials+"</defs>");
  s=colors(s,{"#ca946b":"url(#vc-dog-paw)","#653923":"#787f8b","#724125":"#8b94a1","#6e3c25":"#8b94a1","#26282d":"url(#vc-dog-limb)","#090a0c":"#929ba8","#34363d":"url(#vc-dog-limb)","#111216":"url(#vc-dog-paw)","#eeece8":"#e4e8ec","#f0ede7":"#e4e8ec"});

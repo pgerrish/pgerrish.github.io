@@ -952,3 +952,155 @@ export class MozartScene extends MustachedMaestroScene{
     return true;
   }
 }
+
+// Fanny: a nineteenth-century pianist and composer, portrayed as a little
+// expressive 3D conductor. Centre-parted dark hair, glossy-free fabric
+// ringlets, dark dress with folded lace collar and a velvet neck ribbon.
+export const fannyMaterials=Object.freeze({
+  ...beethovenMaterials,
+  skin:{color:[.92,.73,.58],rough:1,fabric:1,ao:.06},
+  eyelid:{color:[.75,.50,.36],rough:1,fabric:1,ao:.10},
+  blush:{color:[.85,.55,.45],rough:1,fabric:1,ao:.08},
+  hair:{color:[.125,.090,.075],rough:1,fabric:2,ao:.10},
+  hairLight:{color:[.22,.145,.107],rough:1,fabric:2,ao:.07},
+  hairShadow:{color:[.075,.053,.044],rough:1,fabric:2,ao:.13},
+  brow:{color:[.215,.127,.083],rough:1,fabric:2,ao:.09},
+  iris:{color:[.20,.115,.062],rough:.76,fabric:0,ao:.05},
+  sclera:{color:[.96,.925,.873],rough:.8,fabric:0,ao:.09},
+  lips:{color:[.61,.295,.245],rough:1,fabric:1,ao:.07},
+  gown:{color:[.114,.116,.126],rough:1,fabric:3,ao:.12},
+  seam:{color:[.074,.075,.083],rough:1,fabric:3,ao:.13},
+  lace:{color:[.56,.57,.54],rough:1,fabric:3,ao:.09},
+  laceLight:{color:[.76,.74,.66],rough:1,fabric:4,ao:.07},
+  ribbon:{color:[.045,.036,.032],rough:1,fabric:2,ao:.10},
+  gold:{color:[.67,.47,.23],rough:.8,fabric:0,ao:.05}
+});
+export function fannyHead(x,y,z){
+  const cheek=.065*Math.exp(-(((y-.05)/.42)**2));
+  return [x*(1+cheek-.22*Math.max(0,y)),y,z*(1-.065*Math.max(0,y))+.028*Math.max(0,z)*Math.exp(-(((y-.25)/.45)**2))];
+}
+const fannySize=[19.0,23.5,18.3];
+function fannyFace(x,y){
+  return fannyHead(x,y,Math.sqrt(Math.max(.003,1-x*x-y*y))).map((v,i)=>v*fannySize[i]);
+}
+export function fannyHairPoint(u,v){
+  const b=v*2*Math.PI,front=Math.max(0,Math.sin(b)),back=Math.max(0,-Math.sin(b));
+  const end=1.97-1.10*front**2.5+.17*back;
+  const a=u*end,p=fannyHead(Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b));
+  return scale(p,1.085+.008*Math.sin(42*b+7*a));
+}
+// Paired ringlets: helices lie beside the cheeks all the way to the shoulder.
+export function fannyRinglet(sign,index){
+  const points=[],radii=[];
+  for(let i=0;i<=52;i++){
+    const u=i/52,theta=sign*(u*2*Math.PI*(4.1+.35*index)+index*1.8);
+    const center=sign*(18.5+2.1*index), rad=2.9-.55*u;
+    points.push([center+rad*Math.cos(theta),-7+index*2.4+u*(32-index*3.1),4.5+index*3.4+rad*Math.sin(theta)]);
+    radii.push(2.15*(1-.60*u)*(i===52?.20:1));
+  }
+  return lockMesh(points,radii,72,12);
+}
+export function fannySkirtPoint(u,v){
+  const a=2*Math.PI*v,fold=.45+1.2*u;
+  const spread=12.0+15.5*u**.82+fold*Math.cos(9*a);
+  return [spread*Math.sin(a),9+58*u+1.1*u*Math.cos(2*a),(.65*spread)*Math.cos(a)-2*u];
+}
+export class FannyScene extends MustachedMaestroScene{
+  constructor(canvas,onLost){
+    super(canvas,onLost);const gl=this.gl;
+    this.fannyHead=upload(gl,surfaceMesh(fannyHead,36,56));
+    this.fannyHair=upload(gl,sampledMesh(fannyHairPoint,46,70));
+    this.fannySkirt=upload(gl,sampledMesh(fannySkirtPoint,34,72));
+    this.ringlets=[];
+    for(const sign of [-1,1])for(let i=0;i<3;i++)this.ringlets.push({mesh:upload(gl,fannyRinglet(sign,i)),material:i===1?fannyMaterials.hairLight:fannyMaterials.hair});
+    this.meshes.push(this.fannyHead,this.fannyHair,this.fannySkirt,...this.ringlets.map(l=>l.mesh));
+  }
+  draw(p){
+    const gl=this.gl;if(!gl||gl.isContextLost())return false;
+    const rect=this.canvas.getBoundingClientRect(),dpr=clamp(devicePixelRatio||1,1,3);
+    const w=clamp(Math.round(rect.width*dpr*1.4),64,1024),h=clamp(Math.round(rect.height*dpr*1.4),64,1024);
+    if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+    this.detail=clamp((rect.width-120)/190,0,1);
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);this.bound=null;
+    const m=fannyMaterials,{angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,opening,smile,nod,entryNod,tip}=p;
+    const bodyRot=mm(rz(rad(angle*.88)),mm(rx(.045+.13*soft-.05*loud),ry(.20*yaw)));
+    const torso=v3([p.torso[0],p.torso[1]-13],0),body=q=>add(torso,mv(bodyRot,q));
+    const be=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(body(q),size,mat,mm(bodyRot,basis),mesh);
+    // Grounded feet and the folds of a full-length, fitted period gown.
+    for(const sign of [-1,1]){
+      const foot=[103+sign*9.4,165.5,6];
+      this.ell(foot,[4.9,3.0,8.0],m.shoes,ry(sign*.2));
+    }
+    be([0,0,0],[1,torsoScale,1],m.gown,I,this.fannySkirt);
+    const fit=[19,24.0*torsoScale,12.3];
+    this.ell(torso,fit,m.gown,bodyRot,this.coat);
+    be([0,7.9*torsoScale,0],[13.0,2.0,10.5],m.seam);
+    // Portrait's folded, scalloped gray lace V collar.
+    be([0,-25*torsoScale,2.6],[7.25,7.1,6.2],m.skin);
+    be([0,-20*torsoScale,9.6],[8.6,5.0,3.0],m.skin);
+    for(const sign of [-1,1]){
+      const path=[[sign*13.7,-20,7.1],[sign*10.9,-14.4,11.6],[sign*7.4,-8.3,13.3],[sign*3.1,-2.2,13.6],[0,1.0,13.8]].map(q=>[q[0],q[1]*torsoScale,q[2]]);
+      this.swept(path.map(body),[2.4,2.4,2.2,1.6,.40],m.lace);
+      for(let i=0;i<4;i++){
+        const q=path[i];
+        be([q[0]+sign*1.0,q[1]-.4,q[2]+1.0],[1.45,1.4,.76],m.laceLight,rz(sign*.4));
+        be([q[0]-sign*.3,q[1]+1.0,q[2]+1.1],[.72,.72,.55],m.laceLight);
+      }
+    }
+    // Black velvet choker and small golden brooch.
+    be([0,-26.0*torsoScale,2.7],[7.0,1.6,6.14],m.ribbon,rx(-.08));
+    be([0,-25.9*torsoScale,8.8],[1.35,1.30,.68],m.gold);
+    be([0,1.5*torsoScale,14.1],[1.0,1.45,.61],m.gold);
+    const arm=(elbow,wrist,z,free)=>{
+      const s=free?1:-1,a=body([s*13.5,-16,0]),b=v3(elbow,z*.57),c=v3(wrist,z);
+      const dir=norm(sub(c,b)),side=norm(cross(dir,[0,0,1])),rot=boneBasis(b,c),cuff=add(c,scale(dir,-3.8));
+      this.tube(a,b,cuff,[7.0,3.6],m.gown);
+      this.ell(add(a,scale(norm(sub(b,a)),4.0)),[6.2,7.4,5.6],m.gown,boneBasis(a,b));
+      this.ell(cuff,[3.55,1.65,3.45],m.lace,rot);
+      this.ell(c,[3.6,4.0,3.05],m.skin,rot);
+      for(let i=0;i<4;i++){
+        const f=i-1.5,pos=add(add(c,scale(side,f*(free?1.52:1.29))),scale(dir,free?3.9-1.4*fold:2.4));
+        this.ell(pos,[.89,free?2.75-.8*fold:1.65,1.02],m.skin,mm(rot,rz(f*.11*(1-fold))));
+      }
+      this.ell(add(c,scale(side,3.2)),[1.36,2.4,1.16],m.skin,mm(rot,rz(-.38)));
+      return c;
+    };
+    const hand=arm(p.elbow,p.hand,8+4*breath+2*loud,false);arm(p.freeElbow,p.freeHand,10+5*breath+4*upLook,true);
+    const batonTip=v3(tip,hand[2]+2),base=add(hand,scale(norm(sub(batonTip,hand)),-3.2));
+    this.bone(base,hand,1.25,materials.handle,1.25);this.bone(hand,batonTip,.89,materials.baton,.89);
+    const center=v3([p.head[0],p.head[1]+3.0],5.5);
+    const hrot=mm(rz(rad(angle*.58+nod*.60)),mm(rx(.055+.105*soft+.085*entryNod-.16*upLook),ry(-.20*(1-Math.abs(yaw))+.86*yaw)));
+    const hp=q=>add(center,mv(hrot,q));
+    const he=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(hp(q),size,mat,mm(hrot,basis),mesh);
+    this.bone(hp([0,19.5,0]),body([0,-27,0]),5.45,m.skin,5.0);
+    he([0,4,-10],[16.4,21.0,11.9],m.hairShadow);
+    he([0,0,0],fannySize,m.skin,I,this.fannyHead);
+    he([0,0,0],fannySize,m.hair,I,this.fannyHair);
+    // Delicate central part and smooth swept hair over each temple.
+    this.swept([[0,-25.3,-1],[0,-25.7,3.8],[0,-23.9,9.5],[0,-19.7,13.5]].map(hp),[.11,.28,.33,.08],m.skin);
+    for(const s of [-1,1]){
+      let pts=[[s*1.2,-23,10],[s*9.2,-21,12],[s*16,-15,10],[s*19,-8,4]].map(hp);
+      this.swept(pts,[.07,.42,.38,.06],m.hairLight);
+    }
+    for(const l of this.ringlets)he([0,0,0],[1,1,1],l.material,I,l.mesh);
+    const eyeOpen=clamp((aperture||2.6)/2.75,.09,1.18);
+    for(const s of [-1,1]){
+      const q=fannyFace(s*.405,-.13);q[2]+=.45;
+      const rot=mm(ry(s*.12),rz(-s*.075));
+      he([q[0],q[1],q[2]-.6],[5.15,3.85,2.2],m.eyelid,rot);
+      he(q,[4.45,3.02*eyeOpen,2.0],m.sclera,rot);
+      const iris=[q[0]+.72*yaw,q[1]-.56*upLook,q[2]+1.72];
+      he(iris,[2.10,Math.min(2.45,2.40*eyeOpen),.76],m.iris,rot);
+      he([iris[0],iris[1],iris[2]+.46],[1.08,Math.min(1.24,1.26*eyeOpen),.49],m.pupil,rot);
+      if(eyeOpen>.35)he([iris[0]-.49,iris[1]-.42,iris[2]+.88],[.32,.33,.18],maestroMaterials.glint);
+      const lift=(p.browLift||0)*.35,knit=(p.knit||1)*.12;
+      this.swept([[s*13.4,-7.9-lift,13.5],[s*9,-10.8-lift,16.4],[s*3.55,-9.8-lift+knit,18]].map(hp),[.14,1.23,.52],m.brow);
+    }
+    he([0,2.1,18.8],[2.8,6.5,3.4],m.skin,rx(-.10),this.humanNose);
+    he([0,6.4,21.2],[2.8,2.25,2.5],m.skin);
+    const mouth=[];
+    for(let i=0;i<=6;i++){const u=i/6,x=-.28+.56*u,y=.52+.030*Math.sin(Math.PI*u)-.013*smile*(1-Math.sin(Math.PI*u))+.006*opening,q=fannyFace(x,y);q[2]+=.55;mouth.push(hp(q));}
+    this.swept(mouth,[.10,.37,.63,.69,.56,.32,.10],m.lips);
+    return true;
+  }
+}
