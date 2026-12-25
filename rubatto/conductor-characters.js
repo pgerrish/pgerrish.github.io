@@ -4,10 +4,10 @@ export const conductorCharacters=Object.freeze([
   Object.freeze({id:"maestro",label:"Original maestro",eyeRx:5,eyeRy:1}),
   Object.freeze({id:"tall",label:"Tall maestro",eyeRx:4.8,eyeRy:1.06}),
   Object.freeze({id:"woman",label:"Woman conductor",eyeRx:5.3,eyeRy:1.18}),
-  Object.freeze({id:"homer",label:"Homer Simpson",eyeRx:8.8,eyeRy:2.45}),
+  Object.freeze({id:"mustache",label:"Mustachioed maestro",eyeRx:5.8,eyeRy:1.4}),
   Object.freeze({id:"snoopy",label:"Snoopy",eyeRx:1.5,eyeRy:.85,paw:true})
 ]);
-export const characterFor=id=>conductorCharacters.find(c=>c.id===id)??conductorCharacters[0];
+export const characterFor=id=>conductorCharacters.find(c=>c.id===(id==="homer"?"mustache":id))??conductorCharacters[0];
 
 const bow=`<path d="M101 83L91 77Q88 76 89 82L90 91Q91 93 101 86L105 86Q115 93 117 91L118 80Q118 76 115 78L105 83Z" fill="url(#vc-tie)" stroke="#103879" stroke-width="1.5"/><rect x="100" y="81" width="6" height="7" rx="2" fill="#2278dc" stroke="#123f83" stroke-width=".8"/>`;
 const bodyBow=(neck,outline,broad=false)=>`<g data-vc="body">
@@ -56,13 +56,14 @@ const womanHead=`<g data-vc="head">
  <circle cx="82" cy="62" r="2.3" fill="#d2b879" stroke="#936b30" stroke-width=".8"/><circle cx="125" cy="62" r="2.3" fill="#d2b879" stroke="#936b30" stroke-width=".8"/>
  ${features({brow:"#57372c",browWidth:2.3,eye:"#fffaf4",eyeOutline:"#58362d",pupil:"#2077ca",pupilR:2.6,rx:5.3,ry:3.2,nose:'<path d="M103 49L101 56Q104 58 108 56" fill="none" stroke="#a66e57" stroke-width="1.25"/>',mouth:"#aa4750",mouthLine:"#8a3540",detail:'<path d="M88 46L86 44M120 46L122 44" stroke="#362523" stroke-width="1.15"/><path d="M89 58Q92 60 95 59M115 59Q118 60 120 58" stroke="#e0998c" opacity=".7" fill="none" stroke-width="1.5"/>'})}
  </g>`;
-const homerHead=`<g data-vc="head">
- <path d="M79 46Q75 35 77 24Q81 7 105 7Q132 6 134 29L132 46Q140 49 134 57L130 66Q126 79 106 81Q86 78 80 65L78 56Z" fill="#ffd52e" stroke="#3e2b08" stroke-width="2"/>
- ${ears("#ffd52e","#3e2b08")}
- <path d="M87 55Q91 51 102 54Q114 50 124 56Q132 63 125 74Q113 83 99 78Q88 75 86 65Z" fill="#d9a76b" stroke="#6b4b27" stroke-width="1.5"/>
- <path d="M88 10Q86 1 99 4M100 8Q102 -1 115 4M125 33L130 28L128 40L134 32" fill="none" stroke="#302611" stroke-width="1.9"/>
- ${features({brow:"#4b330b",browWidth:.8,eye:"#fff",eyeOutline:"#30280f",pupil:"#1b1b1b",pupilR:1.9,rx:8.8,ry:7.2,nose:'<path d="M104 48Q111 48 113 53Q112 57 104 56Q100 56 101 53" fill="#ffd52e" stroke="#3e2b08" stroke-width="1.6"/>',mouth:"#652c25",mouthLine:"#42280f",detail:'<path d="M94 71Q104 74 115 71" stroke="#78513c" fill="none" stroke-width="1.2"/>'})}
+const mustacheHead=`<g data-vc="head">
+ <path d="M83 41Q79 20 92 12Q108 4 122 16Q129 24 126 43L124 58Q120 74 104 79Q91 75 85 60Z" fill="#d9aa7c" stroke="#795039" stroke-width="1.6"/>
+ ${ears("#d49c6c","#7a5037")}
+ <path d="M82 44Q76 25 84 15Q94 4 107 7Q122 7 128 20L126 31Q115 23 113 16Q100 23 92 17L85 37Z" fill="#46392d" stroke="#2a2119" stroke-width="1.8"/>
+ <path d="M84 20Q94 10 108 10M107 11Q120 10 124 19M86 25Q95 16 105 15" fill="none" stroke="#87735b" stroke-width="1.25"/>
+ ${features({brow:"#44362a",browWidth:4.0,eye:"#fff9ea",pupil:"#3c2c1d",pupilR:2.4,rx:5.8,ry:3.8,nose:'<path d="M104 44Q108 46 108 51L111 58Q108 62 103 59Q100 57 102 53Z" fill="#d9a97e" stroke="#815339" stroke-width="1.25"/><path d="M105 59Q97 63 88 61Q79 58 77 52Q73 50 74 55Q75 65 87 67Q98 68 104 63Q111 68 124 67Q136 65 137 55Q137 50 133 52Q132 58 124 61Q114 64 105 59Z" fill="#44372a" stroke="#2d231a" stroke-width="1.4"/><path d="M82 61Q93 67 102 62M108 62Q119 67 129 61" stroke="#8e795d" stroke-width=".9" fill="none"/>',detail:'<path d="M102 74Q104 72 106 74" stroke="#45362a" stroke-width="1.8" fill="none"/>'})}
  </g>`;
+
 // Soft studio light from the upper left, reflected cool light below and
 // rounded falloff toward the silhouette. These materials stay attached to
 // each articulated SVG shape, so the shading follows every pose and scales
@@ -130,10 +131,10 @@ export function conductorArt(base,id){
    s=colors(s,{"#ca946b":"#f0c8a9","#653923":"#895239","#724125":"#b47960","#6e3c25":"#b47960","#eeece8":"#24242c","#f0ede7":"#24242c"});
    return rig(s,.87,1.01);
  }
- if(character==="homer"){
-   let s=block(block(base,"body",bodyBow("#ffd52e","#3e2b08",true)),"head",homerHead);
-   s=colors(s,{"#ca946b":"#ffd52e","#653923":"#3e2b08","#724125":"#9b771b","#6e3c25":"#9b771b"});
-   return rig(s,1.04,.98);
+ if(character==="mustache"){
+   let s=block(block(base,"body",bodyBow("#d0a070","#795039")),"head",mustacheHead);
+   s=colors(s,{"#ca946b":"#d9aa7c","#653923":"#795039","#724125":"#80573b","#6e3c25":"#80573b"});
+   return rig(s,.76,1.045);
  }
  let s=block(block(base,"body",snoopyBody),"head",snoopyHead).replace("</defs>",dogMaterials+"</defs>");
  s=colors(s,{"#ca946b":"url(#vc-dog-paw)","#653923":"#787f8b","#724125":"#8b94a1","#6e3c25":"#8b94a1","#26282d":"url(#vc-dog-limb)","#090a0c":"#929ba8","#34363d":"url(#vc-dog-limb)","#111216":"url(#vc-dog-paw)","#eeece8":"#e4e8ec","#f0ede7":"#e4e8ec"});

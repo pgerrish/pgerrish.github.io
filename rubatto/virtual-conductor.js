@@ -2,8 +2,8 @@
 // Cue times are in the original recording's seconds (not wall-clock time).
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
-import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=fabric-1";
-import {SnoopyScene} from "./snoopy-scene.js?v=fabric-1";
+import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=mustache-1";
+import {SnoopyScene,MustachedMaestroScene} from "./snoopy-scene.js?v=mustache-1";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];
@@ -506,12 +506,13 @@ export class VirtualConductor{
   }
   installScene(){
     this.el.dataset.renderer="svg";
-    if(this.character!=="snoopy"||!this.figure)return;
+    if(!["snoopy","mustache"].includes(this.character)||!this.figure)return;
     const svg=this.figure.querySelector("svg"),canvas=document.createElement("canvas");
     canvas.className="vc-cg-canvas";canvas.setAttribute("aria-hidden","true");
     this.figure.append(canvas);
     try{
-      this.scene3d=new SnoopyScene(canvas,()=>this.fallbackScene());
+      const Scene=this.character==="mustache"?MustachedMaestroScene:SnoopyScene;
+      this.scene3d=new Scene(canvas,()=>this.fallbackScene());
       svg.style.opacity="0";this.el.dataset.renderer="webgl";
     }catch{canvas.remove();this.scene3d=null;}
   }
@@ -686,7 +687,7 @@ export class VirtualConductor{
     const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish+1.1*loud-.9*soft)*(1-.94*blink));
     for(const side of ["left","right"]){
       const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
-      eye.setAttribute("ry",character.id==="homer"?Math.min(10,aperture*character.eyeRy):aperture*character.eyeRy);
+      eye.setAttribute("ry",aperture*character.eyeRy);
       eye.setAttribute("rx",character.eyeRx- Math.min(character.eyeRx*.28,1.45)*Math.max(0,side==="left"?yaw:-yaw));
       pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation)*(1-attention)+1.8*yaw);
       pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift-1.0*upLook);pupil.setAttribute("opacity",character.paw?0:Math.max(.05,1-blink));
@@ -738,7 +739,7 @@ export class VirtualConductor{
           kneeR:[122+dx*.55+4.5*soft*(1+.35*side),153+dy*.16],
           shoulder:from,elbow:[ex,ey],hand:[hx,hy],tip:[x,y],
           freeShoulder:shoulder,freeElbow:[elbowX,elbowY],freeHand:[fx,fy],
-          angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,blink,opening,smile,nod,entryNod});
+          angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,blink,opening,smile,nod,entryNod,browLift,knit});
         if(!ok)this.fallbackScene();
       }catch{this.fallbackScene();}
     }
