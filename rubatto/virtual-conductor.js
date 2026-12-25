@@ -106,11 +106,67 @@ export function conductingPose(cues,seconds,duration=Infinity,profile=tempoProfi
     accent,beat:a.beat,phase:p,intent,breath,sway};
 }
 
+// Additional visual cues come from the aligned solo-note map. A long rest
+// defines a re-entry; continuous notes do not create spurious "entrances".
+// No dynamics are inferred from note count or pitch.
+export function expressionCues(sync,cues){
+  if(!sync||!cues.length)return {entries:[],releases:[],ending:null};
+  const period=at=>{
+    const i=limit(floorAt(cues,at),0,cues.length-1);
+    const dt=(cues[i+1]?.at??NaN)-cues[i].at;
+    const prev=cues[i].at-(cues[i-1]?.at??NaN);
+    return limit(Number.isFinite(dt)&&dt>.08?dt:Number.isFinite(prev)&&prev>.08?prev:.6,.18,2.4);
+  };
+  const entries=[],releases=[];
+  let ending=null,lastEnd=-Infinity;
+  for(const n of sync.notes??[]){
+    const at=n.at,end=at+n.duration;
+    if(!Number.isFinite(at)||!Number.isFinite(end)||end<=at)continue;
+    const pulse=period(at),gap=at-lastEnd;
+    if(gap>=Math.max(.75,1.35*pulse)){
+      entries.push({at,lead:Math.min(2.0,1.4*pulse,at),tail:Math.min(.65,.55*pulse)});
+      if(Number.isFinite(lastEnd))releases.push({at:lastEnd,lead:Math.min(.35,.3*pulse),tail:Math.min(.9,.8*pulse,gap/2)});
+    }
+    lastEnd=Math.max(lastEnd,end);
+  }
+  if(Number.isFinite(lastEnd)){
+    const pulse=period(lastEnd);releases.push({at:lastEnd,lead:Math.min(.35,.3*pulse),tail:Math.min(.9,.8*pulse)});
+  }
+  const end=sync.bars?.at(-1)?.end;
+  const at=Number.isFinite(end)&&end>0&&end<=sync.duration?end:sync.duration;
+  if(Number.isFinite(at)&&at>0){
+    const pulse=period(at);ending={at,lead:Math.min(2,1.6*pulse,at),tail:Math.min(.7,Math.max(0,sync.duration-at))};
+  }
+  return {entries,releases,ending};
+}
+function envelope(event,t){
+  if(!event)return 0;
+  const dt=t-event.at;
+  if(dt<0)return event.lead>0?smooth(limit(1+dt/event.lead,0,1)):0;
+  return event.tail>0?smooth(limit(1-dt/event.tail,0,1)):dt===0?1:0;
+}
+function nearEvent(list,t){
+  const i=floorAt(list,t),next=list[i+1],prev=list[i];
+  return envelope(next,t)>envelope(prev,t)?next:prev;
+}
+export function expressionPose(cues,time){
+  const entry=nearEvent(cues.entries,time),release=nearEvent(cues.releases,time);
+  const entryAmount=envelope(entry,time),releaseAmount=envelope(release,time),endAmount=envelope(cues.ending,time);
+  const arriving=entry?smooth(limit((time-entry.at+.18)/.36,0,1)):0;
+  const arrival=entryAmount*arriving,prepare=entryAmount*(1-arriving);
+  // Smoothly progress from preparation into the cue, with a brief nod around
+  // the precise onset. The stronger cue begins well before the solo note.
+  const nod=entry?Math.exp(-Math.pow((time-entry.at)/.16,2))*entryAmount:0;
+  const cutoff=cues.ending?endAmount*smooth(limit(1+(time-cues.ending.at)/.38,0,1)):0;
+  const state=endAmount>.15?"finale":entryAmount>.12?(time<entry.at?"prepare entrance":"entrance"):releaseAmount>.13?"release":"conduct";
+  return {entry:entryAmount,prepare,arrival,nod,release:releaseAmount,ending:endAmount,cutoff,state};
+}
+
 const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <linearGradient id="vc-coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#33353b"/><stop offset=".55" stop-color="#151619"/><stop offset="1" stop-color="#08090b"/></linearGradient>
   <linearGradient id="vc-lapel" x2="1" y2=".5"><stop stop-color="#5a5c64"/><stop offset=".4" stop-color="#222329"/><stop offset="1" stop-color="#111215"/></linearGradient>
-  <linearGradient id="vc-face" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#b9764a"/><stop offset=".55" stop-color="#98532f"/><stop offset="1" stop-color="#68351f"/></linearGradient>
+  <linearGradient id="vc-face" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#c68b5f"/><stop offset=".55" stop-color="#ac6940"/><stop offset="1" stop-color="#825035"/></linearGradient>
   <linearGradient id="vc-tie" x2="1" y2="1"><stop stop-color="#52a5ff"/><stop offset=".4" stop-color="#1964cc"/><stop offset="1" stop-color="#0c3588"/></linearGradient>
   <filter id="vc-shadow" x="-25%" y="-25%" width="150%" height="155%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#172237" flood-opacity=".26"/></filter>
  </defs>
@@ -127,16 +183,16 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
    <path d="M91 78L81 85L93 98L87 103L102 128L97 99Z M116 78L128 86L115 98L122 104L103 128L109 98Z" fill="url(#vc-lapel)" stroke="#101116" stroke-width="1.3"/>
    <path d="M85 126L94 125M118 126L128 127M123 100L130 100" fill="none" stroke="#555861" stroke-width="1.3"/>
    <circle cx="102" cy="128" r="2" fill="#8d8d92"/><circle cx="102" cy="137" r="1.5" fill="#494c53"/>
-   <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#854628" stroke="#63331e" stroke-width="1.3"/>
+   <path d="M95 76L95 66H112V76Q103 83 95 76" fill="#9c5c39" stroke="#63331e" stroke-width="1.3"/>
   </g>
   <g data-vc="head">
-   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#995632" stroke="#67351f" stroke-width="1.35"/>
-   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#995632" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse cx="83" cy="52" rx="5.2" ry="6.8" fill="#aa6743" stroke="#67351f" stroke-width="1.35"/>
+   <ellipse cx="124" cy="52" rx="5.2" ry="6.8" fill="#aa6743" stroke="#67351f" stroke-width="1.35"/>
    <path d="M82 42Q80 21 102 20Q124 20 126 41L124 58Q119 73 104 76Q89 73 83 57Z" fill="url(#vc-face)" stroke="#64341f" stroke-width="1.8"/>
-   <path d="M83 47Q77 37 79 25Q82 13 98 13Q113 8 124 18Q132 28 125 44L121 34Q116 24 104 28Q94 26 85 37Z" fill="#202024" stroke="#111116" stroke-width="2"/>
-   <path d="M85 28Q92 16 103 18M104 18Q116 15 123 23M89 32Q97 24 104 26" fill="none" stroke="#5c5b60" stroke-width="1.5"/>
-   <path data-vc="brow-left" d="M89 43Q94 41 99 43" fill="none" stroke="#382017" stroke-width="2.3"/>
-   <path data-vc="brow-right" d="M109 43Q115 41 120 43" fill="none" stroke="#382017" stroke-width="2.3"/>
+   <path d="M83 47Q77 37 79 25Q82 13 98 13Q113 8 124 18Q132 28 125 44L121 34Q116 24 104 28Q94 26 85 37Z" fill="#9a9da6" stroke="#555963" stroke-width="2"/>
+   <path d="M85 28Q92 16 103 18M104 18Q116 15 123 23M89 32Q97 24 104 26" fill="none" stroke="#e1e3e7" stroke-width="1.5"/>
+   <path data-vc="brow-left" d="M89 43Q94 41 99 43" fill="none" stroke="#423c3b" stroke-width="3.25"/>
+   <path data-vc="brow-right" d="M109 43Q115 41 120 43" fill="none" stroke="#423c3b" stroke-width="3.25"/>
    <ellipse data-vc="eye-left" cx="94" cy="49" rx="5" ry="2.8" fill="#efe0d3" stroke="#643721" stroke-width=".7"/>
    <ellipse data-vc="eye-right" cx="115" cy="49" rx="5" ry="2.8" fill="#efe0d3" stroke="#643721" stroke-width=".7"/>
    <circle data-vc="pupil-left" cx="94" cy="49" r="2" fill="#261b17"/><circle data-vc="pupil-right" cx="115" cy="49" r="2" fill="#261b17"/>
@@ -149,7 +205,7 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
   <path data-vc="free-sleeve" d="M134 89Q145 111 153 104" stroke="#26282d" stroke-width="9.5" fill="none"/>
   <path data-vc="free-cuff" d="M148 108L153 104" stroke="#eeece8" stroke-width="7.5" fill="none"/>
   <g data-vc="free-hand" transform="translate(153 104)">
-   <path d="M-5 2Q-7 -3 -7 -10Q-6 -13 -4 -10L-1 -5L-1 -13Q1 -16 3 -12L4 -6L8 -10Q11 -10 10 -6L7 -1Q6 5 2 6Z" fill="#9d5a36" stroke="#653923" stroke-width="1.2"/>
+   <path data-vc="palm" d="M-5 2Q-7 -3 -7 -10Q-6 -13 -4 -10L-1 -5L-1 -13Q1 -16 3 -12L4 -6L8 -10Q11 -10 10 -6L7 -1Q6 5 2 6Z" fill="#b16f47" stroke="#653923" stroke-width="1.2"/>
    <path d="M-1 -4Q2 -3 4 0" fill="none" stroke="#724125" stroke-width=".9"/>
   </g>
   <path data-vc="sleeve-edge" d="M73 89Q54 112 44 103" stroke="#090a0d" stroke-width="15.5" fill="none"/>
@@ -157,7 +213,7 @@ const art=`<svg viewBox="0 0 176 180" xmlns="http://www.w3.org/2000/svg" aria-hi
   <path data-vc="cuff" d="M47 103L43 103" stroke="#f0ede7" stroke-width="8" fill="none"/>
   <line data-vc="baton-edge" x1="43" y1="103" x2="32" y2="28" stroke="#584c3c" stroke-width="3.2"/>
   <line data-vc="baton" x1="43" y1="103" x2="32" y2="28" stroke="#faf1d8" stroke-width="1.55"/>
-  <circle data-vc="hand" cx="43" cy="103" r="6" fill="#9d5a36" stroke="#653923" stroke-width="1.3"/>
+  <circle data-vc="hand" cx="43" cy="103" r="6" fill="#b16f47" stroke="#653923" stroke-width="1.3"/>
   <path data-vc="thumb" d="M39 101Q43 98 46 101" stroke="#6e3c25" stroke-width="1.2" fill="none"/>
  </g>
 </svg>`;
@@ -166,16 +222,17 @@ export class VirtualConductor{
     this.read=read;this.write=write;
     this.enabled=read("virtual-conductor-visible",true)!==false;
     this.custom=read("virtual-conductor-position",null);
+    const savedSize=read("virtual-conductor-size",null);this.size=Number.isFinite(savedSize)&&savedSize>0?savedSize:null;
     this.raf=0;this.resize=()=>this.place();
   }
-  attach({button,cues,duration,time,playing}){
+  attach({button,cues,duration,time,playing,sync}){
     this.detach();
     if(!button||!cues.length){if(button)button.hidden=true;return;}
-    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.duration=duration;this.time=time;this.playing=playing;
+    this.button=button;this.cues=cues;this.profile=tempoProfile(cues);this.expressions=expressionCues(sync,cues);this.duration=duration;this.time=time;this.playing=playing;
     button.hidden=false;button.onclick=()=>this.toggle();
     const el=this.el=document.createElement("div");
     el.className="virtual-conductor";el.id="virtual-conductor";
-    el.innerHTML=`<button class="vc-figure" type="button" aria-label="Move virtual conductor. Drag, use arrow keys, or Home to reset." title="Drag to move · arrow keys to reposition">${art}</button><button class="vc-close" type="button" aria-label="Hide virtual conductor" title="Hide conductor">×</button>`;
+    el.innerHTML=`<button class="vc-figure" type="button" aria-label="Move virtual conductor. Drag, use arrow keys, or Home to reset." title="Drag to move · arrow keys to reposition">${art}</button><button class="vc-close" type="button" aria-label="Hide virtual conductor" title="Hide conductor">×</button><button class="vc-resize" type="button" aria-label="Resize virtual conductor. Drag diagonally or use arrow keys; Home resets." title="Drag to resize · double-click to reset">↙</button>`;
     document.body.append(el);
     const figure=this.figure=el.querySelector(".vc-figure");
     this.parts=Object.fromEntries([...el.querySelectorAll("[data-vc]")].map(n=>[n.dataset.vc,n]));
@@ -184,6 +241,12 @@ export class VirtualConductor{
     figure.addEventListener("pointermove",e=>this.moveDrag(e));
     for(const name of ["pointerup","pointercancel","lostpointercapture"])figure.addEventListener(name,e=>this.endDrag(e));
     figure.addEventListener("keydown",e=>this.moveKey(e));
+    const grip=this.grip=el.querySelector(".vc-resize");
+    grip.addEventListener("pointerdown",e=>this.startResize(e));
+    grip.addEventListener("pointermove",e=>this.moveResize(e));
+    for(const name of ["pointerup","pointercancel","lostpointercapture"])grip.addEventListener(name,e=>this.endResize(e));
+    grip.addEventListener("keydown",e=>this.resizeKey(e));
+    grip.addEventListener("dblclick",e=>{e.preventDefault();this.resetSize()});
     window.addEventListener("resize",this.resize);
     document.addEventListener("fullscreenchange",this.resize);
     this.toggle(this.enabled,false);
@@ -191,7 +254,7 @@ export class VirtualConductor{
   detach(){
     cancelAnimationFrame(this.raf);this.raf=0;
     if(this.button)this.button.onclick=null;
-    this.el?.remove();this.el=null;this.button=null;this.drag=null;
+    this.el?.remove();this.el=null;this.button=null;this.drag=null;this.resizing=null;
     window.removeEventListener("resize",this.resize);document.removeEventListener("fullscreenchange",this.resize);
   }
   toggle(value=!this.enabled,persist=true){
@@ -206,6 +269,7 @@ export class VirtualConductor{
   }
   place(){
     if(!this.el||this.el.hidden)return;
+    this.el.style.width=this.size==null?"":this.clampSize(this.size)+"px";
     const margin=6,w=this.el.offsetWidth,h=this.el.offsetHeight;
     const maxX=Math.max(margin,innerWidth-w-margin),maxY=Math.max(margin,innerHeight-h-margin);
     const toolbar=document.querySelector(".focus-mode #focus-toolbar"),top=toolbar&&!toolbar.hidden?toolbar.getBoundingClientRect().bottom:0;
@@ -220,6 +284,51 @@ export class VirtualConductor{
     const margin=6,maxX=Math.max(margin,innerWidth-this.el.offsetWidth-margin),maxY=Math.max(margin,innerHeight-this.el.offsetHeight-margin);
     this.custom={x:limit((x-margin)/Math.max(1,maxX-margin),0,1),y:limit((y-margin)/Math.max(1,maxY-margin),0,1)};
     this.place();if(save)this.write("virtual-conductor-position",this.custom);
+  }
+  clampSize(size){
+    const max=Math.max(64,Math.min(360,innerWidth*.65,innerHeight*.68));
+    return limit(size,Math.min(84,max),max);
+  }
+  resizeTo(size,right,top,save=false){
+    if(!this.el)return;
+    this.size=this.clampSize(size);this.place();
+    this.moveTo(right-this.el.offsetWidth,top,save);
+    if(save)this.write("virtual-conductor-size",this.size);
+  }
+  startResize(e){
+    if(e.button!==0||this.resizing)return;
+    const r=this.el.getBoundingClientRect();
+    this.resizing={id:e.pointerId,x:e.clientX,y:e.clientY,width:r.width,right:r.right,top:r.top};
+    this.grip.setPointerCapture(e.pointerId);this.el.classList.add("resizing");
+    e.preventDefault();e.stopPropagation();
+  }
+  moveResize(e){
+    const r=this.resizing;if(r?.id!==e.pointerId)return;
+    const dx=r.x-e.clientX,dy=(e.clientY-r.y)*176/180;
+    // The bottom-left handle grows leftwards or downwards, keeping the
+    // right edge and top fixed until the viewport boundary is reached.
+    const delta=Math.abs(dx)>Math.abs(dy)?dx:dy;
+    this.resizeTo(r.width+delta,r.right,r.top);
+  }
+  endResize(e){
+    if(this.resizing?.id!==e.pointerId)return;
+    this.resizing=null;this.el?.classList.remove("resizing");
+    this.write("virtual-conductor-size",this.size);
+    this.write("virtual-conductor-position",this.custom);
+  }
+  resetSize(){
+    if(!this.el)return;
+    const r=this.el.getBoundingClientRect();this.size=null;this.place();
+    this.moveTo(r.right-this.el.offsetWidth,r.top,true);
+    this.write("virtual-conductor-size",null);
+  }
+  resizeKey(e){
+    if(e.key==="Home"||e.key==="0"){e.preventDefault();e.stopPropagation();this.resetSize();return;}
+    const delta=["ArrowUp","ArrowLeft","+","="].includes(e.key)?1:["ArrowDown","ArrowRight","-"].includes(e.key)?-1:0;
+    if(!delta)return;
+    e.preventDefault();e.stopPropagation();
+    const r=this.el.getBoundingClientRect();
+    this.resizeTo(r.width+delta*(e.shiftKey?30:12),r.right,r.top,true);
   }
   startDrag(e){
     if(e.button!==0||this.drag)return;
@@ -243,10 +352,13 @@ export class VirtualConductor{
     const pose=conductingPose(this.cues,time,this.duration,this.profile);
     const {x,y,accent,intent,breath,sway}=pose,{parts}=this;
     const faster=Math.max(0,intent),slower=Math.max(0,-intent);
+    const cue=expressionPose(this.expressions,time),{entry,prepare,nod:entryNod,release,ending,cutoff}=cue;
+    const invitation=entry*(1-.7*ending),relax=release*(1-entry);
+    const lift=prepare*(1-.65*ending),finish=ending;
     // Ground the feet, bend the knees and lead with the shoulder. The head
     // counter-rotates and looks into the upcoming entrance, not at a fixed point.
-    const dx=3.5*sway+3.5*faster-2.7*slower,dy=2.3*accent-2.1*breath+2.2*faster-2.8*slower;
-    const angle=5.5*sway+10*faster-8*slower,rad=angle*Math.PI/180;
+    const dx=4*sway+3.5*faster-2.7*slower+3.7*invitation-2.2*relax,dy=2.8*accent-3.1*breath+2.2*faster-2.8*slower-5.2*lift+5.2*entryNod+2*relax-4*finish+4*cutoff;
+    const angle=6*sway+10*faster-8*slower+6*invitation+5*entryNod-4*relax-5*finish,rad=angle*Math.PI/180;
     const bodyPoint=(a,b)=>{
       const u=a-103,v=b-139;
       return [103+dx+u*Math.cos(rad)-v*Math.sin(rad),139+dy+u*Math.sin(rad)+v*Math.cos(rad)];
@@ -256,23 +368,23 @@ export class VirtualConductor{
     const hipL=bodyPoint(88,137),hipR=bodyPoint(115,137);
     const legs=`M${hipL.join(" ")} L${83+dx*.5} ${153+dy*.2} L82 166 M${hipR.join(" ")} L${122+dx*.45} ${153+dy*.2} L127 166`;
     parts.legs.setAttribute("d",legs);parts["leg-seam"].setAttribute("d",legs);
-    const nod=6*accent-4.5*breath+5*faster-6*slower;
+    const nod=6*accent-4.5*breath+5*faster-6*slower-7*lift+12*entryNod+3*relax+4*cutoff;
     parts.head.setAttribute("transform",transform+` rotate(${-.42*angle+nod} 104 74)`);
     // Focused brow, gaze and breath. Anticipatory lift for acceleration,
     // and a deliberate, wide-eyed invitation to linger for rallentando.
-    const browLift=1.6*breath+3.1*slower+2*faster,knit=1+2.1*faster+1.1*accent;
+    const browLift=1.6*breath+3.1*slower+2*faster+4.2*lift+2.7*finish,knit=1+2.1*faster+1.1*accent+1.5*entryNod+2*cutoff-1.3*relax;
     parts["brow-left"].setAttribute("d",`M89 ${42-browLift} Q94 ${39.5-browLift} 99 ${42-browLift+knit}`);
     parts["brow-right"].setAttribute("d",`M109 ${42-browLift+knit} Q115 ${39.5-browLift} 120 ${42-browLift}`);
     const blinkPhase=((Math.max(0,time)+1.1)%5.8),blink=blinkPhase<.17?Math.sin(Math.PI*blinkPhase/.17):0;
-    const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster)*(1-.94*blink));
+    const aperture=Math.max(.25,(2.6+1.7*slower+.85*breath-.65*faster+1.8*lift-1.1*relax+.7*finish)*(1-.94*blink));
     for(const side of ["left","right"]){
       const eye=parts["eye-"+side],pupil=parts["pupil-"+side],cx=side==="left"?94:115;
-      eye.setAttribute("ry",aperture);pupil.setAttribute("cx",cx+limit((x-32)/24,-1.25,1.25));
-      pupil.setAttribute("cy",49+limit((y-78)/60,-.8,.8));pupil.setAttribute("opacity",Math.max(.05,1-blink));
+      eye.setAttribute("ry",aperture);pupil.setAttribute("cx",cx+limit((x-32)/24,-1.7,1.7)*(1-invitation));
+      pupil.setAttribute("cy",49+limit((y-78)/60,-.9,.9)*(1-invitation)-.65*lift);pupil.setAttribute("opacity",Math.max(.05,1-blink));
     }
-    const opening=.7+1.8*breath+2.1*slower+.9*faster;
-    const mouthTilt=.8*faster-.55*slower;
-    parts.mouth.setAttribute("d",`M96 ${64+mouthTilt} Q103 ${63-opening*.35} 111 ${64-mouthTilt} Q104 ${64+opening} 96 ${64+mouthTilt}Z`);
+    const opening=Math.max(.35,.7+1.8*breath+2.1*slower+.9*faster+4.2*lift-1.4*entryNod-1.2*relax+2*finish-2.2*cutoff);
+    const mouthTilt=.8*faster-.55*slower,smile=1.7*relax*(1-finish);
+    parts.mouth.setAttribute("d",`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
     // Baton hand: an articulated shoulder / elbow / wrist. The final tip
     // position is always pose.x/y, even as the body leans and prepares.
     const from=bodyPoint(73,89),vx=x-from[0],vy=y-from[1],len=Math.max(1,Math.hypot(vx,vy)),baton=Math.min(35,len*.64);
@@ -287,14 +399,20 @@ export class VirtualConductor{
     // Free hand: gather in and urge forward on acceleration; open the arm
     // and hold the palm up when the upcoming beats broaden. The approach
     // starts before the tempo changes and relaxes on the new beat.
-    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway,133,164);
-    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent,69,119);
+    const shoulder=bodyPoint(134,89),fx=limit(151+dx*.45+8*slower-11*faster+2*sway+8*lift-7*entryNod-5*relax-12*cutoff,128,164);
+    const fy=limit(106+dy-19*breath-12*faster-8*slower+4*accent-29*lift+9*entryNod+18*relax-17*finish+12*cutoff,56,132);
     const elbowX=limit(mix(shoulder[0],fx,.55)+4+5*slower,137,166);
     const elbowY=mix(shoulder[1],fy,.5)+13-5*faster;
     const free=`M${shoulder.join(" ")} Q${elbowX} ${elbowY} ${fx} ${fy}`;
     parts["free-edge"].setAttribute("d",free);parts["free-sleeve"].setAttribute("d",free);
     parts["free-cuff"].setAttribute("d",`M${mix(fx,elbowX,.18)} ${mix(fy,elbowY,.18)} L${fx} ${fy}`);
-    parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath})`);
+    parts["free-hand"].setAttribute("transform",`translate(${fx} ${fy}) rotate(${20+34*faster-45*slower+12*breath-36*lift+34*entryNod+53*relax+55*cutoff})`);
+    // The open hand visibly gathers into a rounded release/cutoff; the
+    // fingers are extended invitingly before the soloist enters.
+    const fold=limit(.3*faster+.75*relax+.9*cutoff-.5*lift,0,1);
+    parts.palm.setAttribute("d",`M-5 2Q-7 -3 -7 ${-10+5*fold}Q-6 ${-13+5*fold} -4 ${-10+6*fold}L-1 -5L-1 ${-13+7*fold}Q1 ${-16+8*fold} 3 ${-12+8*fold}L4 -6L8 ${-10+7*fold}Q11 ${-10+7*fold} 10 -3L7 -1Q6 5 2 6Z`);
+    this.el.dataset.expression=cue.state;
+    this.el.dataset.entry=entry.toFixed(4);
     this.el.dataset.beat=String(pose.beat+1);this.el.dataset.phase=pose.phase.toFixed(4);
     this.el.dataset.tempoIntent=intent.toFixed(4);
   }

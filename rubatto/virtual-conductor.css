@@ -10,3 +10,8 @@
 @media (pointer:coarse){.virtual-conductor .vc-close{opacity:.9}}
 @media (max-width:600px){.virtual-conductor{width:110px}}
 @media (prefers-reduced-motion:reduce){.virtual-conductor .vc-close{transition:none}}
+.virtual-conductor .vc-resize{position:absolute;bottom:0;left:0;display:flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid #a8b1c1;border-radius:7px;background:#f8faff;color:#27364b;font-size:19px;line-height:1;pointer-events:auto;touch-action:none;cursor:nesw-resize;opacity:0;transition:opacity .12s}
+.virtual-conductor:hover .vc-resize,.virtual-conductor:focus-within .vc-resize,.virtual-conductor.resizing .vc-resize{opacity:1}
+[data-theme="dark"] .virtual-conductor .vc-resize{background:#253248;color:#fff;border-color:#77859a}
+@media(pointer:coarse){.virtual-conductor .vc-resize{opacity:.9;min-width:30px;min-height:30px}}
+@media(prefers-reduced-motion:reduce){.virtual-conductor .vc-resize{transition:none}}
