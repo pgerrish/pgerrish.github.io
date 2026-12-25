@@ -577,3 +577,210 @@ export class MustachedMaestroScene extends SnoopyScene{
     return true;
   }
 }
+
+// Beethoven: a distinct, stockier period conductor inspired by the supplied
+// caricature. Original model, sculpted in the same matte fabric materials.
+export const beethovenMaterials=Object.freeze({
+  skin:{color:[.86,.68,.525],rough:1,fabric:1,ao:.10},
+  innerEar:{color:[.61,.37,.24],rough:1,fabric:1,ao:.18},
+  eyelid:{color:[.63,.42,.29],rough:1,fabric:1,ao:.12},
+  crease:{color:[.49,.32,.22],rough:1,fabric:1,ao:.12},
+  brow:{color:[.28,.235,.195],rough:1,fabric:2,ao:.12},
+  hairDark:{color:[.48,.47,.43],rough:1,fabric:2,ao:.16},
+  hair:{color:[.66,.66,.62],rough:1,fabric:2,ao:.12},
+  silver:{color:[.81,.81,.77],rough:1,fabric:2,ao:.08},
+  whiteHair:{color:[.895,.88,.83],rough:1,fabric:2,ao:.07},
+  lips:{color:[.40,.225,.17],rough:1,fabric:1,ao:.13},
+  coat:{color:[.15,.183,.224],rough:1,fabric:3,ao:.13},
+  lapel:{color:[.23,.257,.29],rough:1,fabric:3,ao:.12},
+  vest:{color:[.24,.175,.105],rough:1,fabric:3,ao:.10},
+  breeches:{color:[.125,.114,.104],rough:1,fabric:3,ao:.12},
+  button:{color:[.63,.48,.27],rough:.8,fabric:0,ao:.06},
+  shirt:{color:[.96,.94,.87],rough:1,fabric:3,ao:.08},
+  shoes:maestroMaterials.shoes,
+  sclera:maestroMaterials.sclera,iris:maestroMaterials.iris,pupil:maestroMaterials.pupil
+});
+// Strong broad cheeks and a square, slightly protruding jaw, not the
+// slender chin of the curled-moustache maestro.
+export function beethovenHead(x,y,z){
+  const jaw=.12*Math.exp(-(((y-.43)/.40)**2));
+  const cheek=.10*Math.exp(-(((y-.02)/.41)**2));
+  const chin=.058*Math.max(0,y);
+  return [x*(1+jaw+cheek),y+.02*Math.max(0,y),z*(1-.10*Math.max(0,y))+chin*Math.max(0,z)];
+}
+const beetSize=[21.0,23.2,18.1];
+function beetFace(x,y){
+  const z=Math.sqrt(Math.max(.003,1-x*x-y*y));
+  return beethovenHead(x,y,z).map((v,i)=>v*beetSize[i]);
+}
+export function beethovenHairPoint(u,v){
+  const b=v*2*Math.PI,front=Math.max(0,Math.sin(b)),back=Math.max(0,-Math.sin(b));
+  const end=1.88-.96*front**1.2+.24*back+.12*Math.sin(5*b+.2);
+  const a=u*end;
+  const p=beethovenHead(Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b));
+  const wave=.075*Math.sin(9*b+7*a)+.035*Math.sin(17*b-3*a);
+  return scale(p,1.23+wave+.045*Math.cos(a*1.6));
+}
+// Prebuilt tapered 3D forelocks, with changing width and curled ends.
+// Their points live in head space; no hair physics or new meshes per frame.
+function lockMesh(points,radii,rows=24,cols=12){
+  const ps=[],ns=[],is=[],count=points.length;
+  const sample=t=>{
+    const k=clamp(t*(count-1),0,count-1),i=Math.min(count-2,Math.floor(k)),u=k-i;
+    const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(count-1,i+2)];
+    return {p:b.map((x,j)=>.5*(2*x+(-a[j]+c[j])*u+(2*a[j]-5*x+4*c[j]-d[j])*u*u+(-a[j]+3*x-3*c[j]+d[j])*u*u*u)),r:radii[i]*(1-u)+radii[i+1]*u};
+  };
+  for(let j=0;j<=rows;j++){
+    const t=j/rows,{p,r}=sample(t),tangent=norm(sub(sample(Math.min(1,t+.001)).p,sample(Math.max(0,t-.001)).p));
+    const x=norm(cross(tangent,Math.abs(tangent[2])>.94?[0,1,0]:[0,0,1])),z=norm(cross(x,tangent));
+    for(let i=0;i<=cols;i++){
+      const a=i/cols*2*Math.PI,n=norm(add(scale(x,Math.cos(a)),scale(z,Math.sin(a))));
+      ps.push(...add(p,scale(n,r)));ns.push(...n);
+      if(j<rows&&i<cols){const k=j*(cols+1)+i,l=k+cols+1;is.push(k,l,k+1,k+1,l,l+1);}
+    }
+  }
+  return {positions:new Float32Array(ps),normals:new Float32Array(ns),indices:new Uint16Array(is)};
+}
+const wildLocks=[
+  // Swept silver waves across the crown with individually tapered tips.
+  {p:[[-21,-13,5],[-25,-24,7],[-18,-29,13],[-9,-26,15],[-13,-20,18]],r:[5.0,5.5,4.9,3.7,.3],m:"silver"},
+  {p:[[-14,-19,-2],[-20,-31,2],[-9,-34,8],[-3,-28,14],[-8,-23,18]],r:[5.1,4.9,4.3,3.6,.25],m:"whiteHair"},
+  {p:[[-4,-22,-7],[-4,-34,-3],[5,-35,4],[10,-29,12],[5,-23,17]],r:[5.5,4.8,4.5,3.4,.23],m:"silver"},
+  {p:[[7,-21,-6],[15,-31,-3],[25,-27,4],[23,-20,12],[14,-19,17]],r:[5.3,5.1,4.5,3.1,.25],m:"hair"},
+  {p:[[17,-14,-2],[25,-24,0],[30,-18,8],[25,-13,14],[19,-17,17]],r:[5,4.8,4.25,3.0,.25],m:"whiteHair"},
+  // Both temples flare outward, then curl back into the face like the image.
+  {p:[[-20,-14,6],[-30,-17,5],[-33,-7,4],[-29,-1,9],[-24,-6,13]],r:[4.9,4.4,3.8,2.8,.2],m:"hair"},
+  {p:[[-23,-5,-3],[-32,-4,-3],[-34,4,0],[-27,9,7],[-25,4,11]],r:[5.2,4.5,3.7,2.7,.3],m:"silver"},
+  {p:[[-22,3,-8],[-28,7,-6],[-28,16,1],[-22,15,7],[-21,10,11]],r:[5.4,4.6,3.7,2.6,.2],m:"hairDark"},
+  {p:[[20,-11,4],[29,-16,3],[34,-9,4],[30,-1,9],[26,-5,13]],r:[5.1,4.5,3.7,2.9,.26],m:"silver"},
+  {p:[[23,-2,-3],[31,0,-4],[34,7,0],[28,11,7],[24,6,13]],r:[5.2,4.3,3.7,2.9,.23],m:"hair"},
+  {p:[[22,5,-8],[28,11,-6],[26,19,0],[21,17,7],[20,12,11]],r:[5.0,4.6,3.8,2.7,.22],m:"silver"},
+  // Short wisps and flyaways brighten the outer silhouette.
+  {p:[[-21,-21,-5],[-29,-27,0],[-31,-20,4],[-27,-21,7]],r:[2.7,2.5,1.6,.12],m:"whiteHair"},
+  {p:[[12,-26,-5],[22,-34,0],[29,-28,3],[26,-24,7]],r:[2.8,2.4,1.6,.12],m:"silver"},
+  {p:[[21,-8,-8],[32,-11,-5],[37,-5,1],[32,-5,6]],r:[2.8,2.4,1.6,.12],m:"whiteHair"},
+  {p:[[-25,1,-8],[-35,0,-5],[-38,6,0],[-33,6,5]],r:[2.6,2.3,1.3,.12],m:"silver"}
+];
+export class BeethovenScene extends MustachedMaestroScene{
+  constructor(canvas,onLost){
+    super(canvas,onLost);const gl=this.gl;
+    this.beetHead=upload(gl,surfaceMesh(beethovenHead,36,56));
+    this.beetHair=upload(gl,sampledMesh(beethovenHairPoint,48,78));
+    this.locks=wildLocks.flatMap((l,i)=>{
+      const broad={mesh:upload(gl,lockMesh(l.p,l.r.map(r=>r*.88))),material:beethovenMaterials[l.m]};
+      // Thin asymmetrical silver strands ride the broader locks, breaking
+      // up the smooth wig-like surface and giving the silhouette a wild nap.
+      const small=l.p.map((q,j)=>[q[0]+.65*Math.sin(j+i),q[1]-.60-.35*Math.cos(j+i),q[2]+l.r[j]*.69]);
+      const fine={mesh:upload(gl,lockMesh(small,l.r.map((r,j)=>Math.max(.05,r*.17)))),material:beethovenMaterials[i%2?"silver":"whiteHair"]};
+      return [broad,fine];
+    });
+    this.meshes.push(this.beetHead,this.beetHair,...this.locks.map(l=>l.mesh));
+  }
+  draw(p){
+    const gl=this.gl;if(!gl||gl.isContextLost())return false;
+    const rect=this.canvas.getBoundingClientRect(),dpr=clamp(devicePixelRatio||1,1,3);
+    const w=clamp(Math.round(rect.width*dpr*1.4),64,1024),h=clamp(Math.round(rect.height*dpr*1.4),64,1024);
+    if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
+    this.detail=clamp((rect.width-120)/190,0,1);
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);this.bound=null;
+    const m=beethovenMaterials,{angle,torsoScale,soft,loud,yaw,upLook,accent,breath,fold,aperture,opening,smile,nod,entryNod,tip}=p;
+    // A more compact, weighty stance with a characteristic forward lean,
+    // still following exactly the same score-aligned gestures and dynamics.
+    const bodyRot=mm(rz(rad(angle*.88)),mm(rx(.12+.2*soft-.05*loud),ry(.23*yaw)));
+    const torso=v3([p.torso[0],p.torso[1]-6.5],0),body=q=>add(torso,mv(bodyRot,q));
+    const be=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(body(q),size,mat,mm(bodyRot,basis),mesh);
+    for(const sign of [-1,1]){
+      const foot=[103+sign*15.2,165,4],hip=body([sign*10,21*torsoScale,-.5]);
+      const knee=[(hip[0]+foot[0])*.5+sign*(2+4*soft),150+1.5*soft,4+5*soft];
+      this.tube(hip,knee,[foot[0],164.5,6],[5.6,4.0],m.breeches);
+      this.ell([foot[0]+sign*.7,166.5,8],[7.0,4.1,10.2],m.shoes,ry(sign*.25));
+    }
+    const fit=[23,27*torsoScale,14.3];
+    this.ell(torso,fit,m.coat,bodyRot,this.coat);
+    this.ell(torso,fit,m.vest,bodyRot,this.shirtPanel);
+    this.ell(torso,fit,m.lapel,bodyRot,this.lapelL);
+    this.ell(torso,fit,m.lapel,bodyRot,this.lapelR);
+    // Wide period collar, folded linen cravat, waistcoat brass buttons.
+    be([0,-25.5*torsoScale,2],[8.9,7.5,8.7],m.shirt);
+    be([0,-27.7*torsoScale,1],[6.8,7.8,6.5],m.skin);
+    be([-5.2,-22.0*torsoScale,11.7],[5.7,3.1,2.7],m.shirt,rz(-.40),this.bow);
+    be([5.3,-22.0*torsoScale,11.7],[5.7,3.1,2.7],m.shirt,rz(.4),this.bow);
+    be([1.0,-17.5*torsoScale,13],[3.0,6.8,2.6],m.shirt,rz(-.2));
+    for(const y of [-5,2,9,15])be([0,y*torsoScale,14.7],[1.2,1.2,.7],m.button);
+    // Trim coat sleeves with a firm baton grip. The free hand opens as the
+    // sound swells and gathers into a restrained cutoff, like the others.
+    const arm=(elbow,wrist,z,free)=>{
+      const sign=free?1:-1,a=body([sign*13.8,-15,0]),b=v3(elbow,z*.57),c=v3(wrist,z);
+      const dir=norm(sub(c,b)),side=norm(cross(dir,[0,0,1])),rot=boneBasis(b,c);
+      const cuff=add(c,scale(dir,-3.4));
+      this.tube(a,b,cuff,[5.7,3.8],m.coat);
+      this.ell(cuff,[3.8,2.3,3.7],m.shirt,rot);
+      this.ell(c,[4.2,4.45,3.45],m.skin,rot);
+      for(let i=0;i<4;i++){
+        const f=i-1.5,offset=free?4.2-1.65*fold:2.65;
+        const pos=add(add(c,scale(side,f*(free?1.8:1.45))),scale(dir,offset));
+        this.ell(pos,[1.0,free?3.0-.9*fold:1.8,1.18],m.skin,mm(rot,rz(f*.11*(1-fold))));
+      }
+      this.ell(add(c,scale(side,3.8)),[1.5,2.7,1.3],m.skin,mm(rot,rz(-.38)));
+      return c;
+    };
+    const hand=arm(p.elbow,p.hand,8+4*breath+2*loud,false);arm(p.freeElbow,p.freeHand,10+5*breath+4*upLook,true);
+    const batonTip=v3(tip,hand[2]+2),base=add(hand,scale(norm(sub(batonTip,hand)),-3.2));
+    this.bone(base,hand,1.3,materials.handle,1.3);this.bone(hand,batonTip,.93,materials.baton,.93);
+    // Short neck, oversized expressive head, actual perspective head turns.
+    const center=v3([p.head[0],p.head[1]+6.1],6);
+    const theta=-.14*(1-Math.abs(yaw))+.86*yaw;
+    const headRot=mm(rz(rad(angle*.56+nod*.62)),mm(rx(.16+.13*soft+.10*entryNod-.22*upLook),ry(theta)));
+    const hp=q=>add(center,mv(headRot,scale(q,1.055)));
+    const he=(q,size,mat,basis=I,mesh=this.sphere)=>this.ell(hp(q),scale(size,1.055),mat,mm(headRot,basis),mesh);
+    this.bone(hp([0,19,0]),body([0,-25,0]),6.2,m.skin,5.8);
+    // Rear and side volumes below the individually sculpted locks.
+    he([-19,-4,-4],[10,18,13],m.hairDark,rz(-.18));
+    he([19,-4,-4],[10,18,13],m.hairDark,rz(.18));
+    he([0,0,0],beetSize,m.skin,I,this.beetHead);
+    he([0,0,0],beetSize,m.hair,I,this.beetHair);
+    for(const l of this.locks)he([0,0,0],[1,1,1],l.material,I,l.mesh);
+    for(const sign of [-1,1]){
+      he([sign*20,3,-1.5],[4.3,6.5,3.7],m.skin,rz(sign*.13));
+      he([sign*20.4,3.5,1.8],[2.5,4.3,1.2],m.innerEar,rz(sign*.10));
+    }
+    // Frowning, heavy brows, deep-set squint, strong nose and stern lips.
+    const eyeOpen=clamp((aperture||2.4)/3.9,.07,.73);
+    for(const sign of [-1,1]){
+      const q=beetFace(sign*.43,-.13);q[2]+=.40;
+      const eyeRot=mm(ry(sign*.12),rz(-sign*.14));
+      he([q[0],q[1],q[2]-.65],[5.55,4.6,2.65],m.eyelid,eyeRot);
+      he([q[0],q[1]+.2,q[2]+.6],[4.5,3.9*eyeOpen,2.1],m.sclera,eyeRot);
+      const iris=[q[0]+.7*yaw,q[1]-.75*upLook+.22,q[2]+2.6];
+      he(iris,[2.2,Math.min(2.4,2.5*eyeOpen),.93],m.iris,eyeRot);
+      he([iris[0],iris[1],iris[2]+.75],[1.18,Math.min(1.35,1.4*eyeOpen),.53],m.pupil,eyeRot);
+      const lift=(p.browLift||0)*.22,knit=(p.knit||1)*.25;
+      const outer=[sign*15.3,-9.0-lift,14.4],mid=[sign*10.2,-10.7-lift,17.8],inner=[sign*3.4,-5.9-lift+knit,19.2];
+      this.swept([outer,mid,inner].map(hp),[.55,2.2,1.4],m.brow);
+      // Sculpted brow-to-nose crease, and weary under-eye crease.
+      const wrinkle=[beetFace(sign*.49,.025),beetFace(sign*.43,.08),beetFace(sign*.29,.06)];
+      wrinkle.forEach(q=>q[2]+=.45);this.swept(wrinkle.map(hp),[.07,.42,.08],m.crease);
+    }
+    // Short forehead furrows and vertical glabellar lines, softened by wool-like skin.
+    for(const y of [-.52,-.39]){
+      const points=[-.30,-.10,.10,.30].map((x,i)=>{const q=beetFace(x,y+.025*Math.sin(i));q[2]+=.34;return hp(q)});
+      this.swept(points,[.07,.32,.32,.07],m.crease);
+    }
+    for(const sign of [-1,1]){
+      const q=beetFace(sign*.095,-.36),r=beetFace(sign*.10,-.19);q[2]+=.38;r[2]+=.45;this.swept([q,r].map(hp),[.18,.38],m.crease);
+    }
+    he([0,1,19.0],[4.3,8.1,5.15],m.skin,rx(-.13),this.humanNose);
+    he([0,6.5,23.1],[4.7,3.4,3.8],m.skin);
+    he([-3.2,7.5,20.9],[2.3,1.7,1.7],m.skin);
+    he([3.2,7.5,20.9],[2.3,1.7,1.7],m.skin);
+    // Mouth stays stern at rest: corners sit below the center. Musical
+    // relaxation softens it, while strong beats deepen the expressive frown.
+    const mouthPts=[];
+    for(let i=0;i<=6;i++){
+      const u=i/6,x=-.32+.64*u,y=.57-.072*Math.sin(Math.PI*u)+.012*opening-.018*smile;
+      const q=beetFace(x,y);q[2]+=.95;mouthPts.push(hp(q));
+    }
+    this.swept(mouthPts,[.18,.57,.77,.77,.70,.52,.18],m.lips);
+    return true;
+  }
+}

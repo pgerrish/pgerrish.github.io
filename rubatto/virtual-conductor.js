@@ -2,8 +2,8 @@
 // Cue times are in the original recording's seconds (not wall-clock time).
 import {clockFor} from "./ensemble-score.js";
 import {floorAt} from "./conductor.js";
-import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=mustache-1";
-import {SnoopyScene,MustachedMaestroScene} from "./snoopy-scene.js?v=mustache-1";
+import {conductorCharacters,characterFor,conductorArt} from "./conductor-characters.js?v=beethoven-1";
+import {SnoopyScene,MustachedMaestroScene,BeethovenScene} from "./snoopy-scene.js?v=beethoven-1";
 
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const ready=[32,28], down=[33,136], inner=[61,84], outer=[12,82], up=[32,28];
@@ -506,12 +506,12 @@ export class VirtualConductor{
   }
   installScene(){
     this.el.dataset.renderer="svg";
-    if(!["snoopy","mustache"].includes(this.character)||!this.figure)return;
+    if(!["snoopy","mustache","beethoven"].includes(this.character)||!this.figure)return;
     const svg=this.figure.querySelector("svg"),canvas=document.createElement("canvas");
     canvas.className="vc-cg-canvas";canvas.setAttribute("aria-hidden","true");
     this.figure.append(canvas);
     try{
-      const Scene=this.character==="mustache"?MustachedMaestroScene:SnoopyScene;
+      const Scene=this.character==="mustache"?MustachedMaestroScene:this.character==="beethoven"?BeethovenScene:SnoopyScene;
       this.scene3d=new Scene(canvas,()=>this.fallbackScene());
       svg.style.opacity="0";this.el.dataset.renderer="webgl";
     }catch{canvas.remove();this.scene3d=null;}
@@ -702,7 +702,7 @@ export class VirtualConductor{
       parts["dog-head"].setAttribute("d",`M83 35Q79 19 88 12Q100 4 117 10Q132 16 129 34Q${right} 42 ${right} 54Q${right} 69 125 74Q107 83 87 74Q${left} 71 ${left} 54Q${left} 43 83 35Z`);
       parts["dog-nose"].setAttribute("transform",`translate(${20*snout} 0)`);
     }
-    parts.mouth.setAttribute("d",character.paw?`M${96+10*snout} 65 Q${103+10*snout} ${67+opening*.25-smile} ${111+10*snout} 65`:`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
+    parts.mouth.setAttribute("d",character.id==="beethoven"?`M95 65 Q103 ${62-smile*.2} 113 65 Q104 ${65+opening*.27} 95 65Z`:character.paw?`M${96+10*snout} 65 Q${103+10*snout} ${67+opening*.25-smile} ${111+10*snout} 65`:`M96 ${64+mouthTilt-smile} Q103 ${63-opening*.35+smile*.5} 111 ${64-mouthTilt-smile} Q104 ${64+opening+smile*.7} 96 ${64+mouthTilt-smile}Z`);
     // Baton hand: an articulated shoulder / elbow / wrist. The final tip
     // position is always pose.x/y, even as the body leans and prepares.
     const from=bodyPoint(73,89),vx=x-from[0],vy=y-from[1],len=Math.max(1,Math.hypot(vx,vy)),baton=Math.min(35,len*.64);
