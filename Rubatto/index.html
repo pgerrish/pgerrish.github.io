@@ -762,7 +762,7 @@ body:not(.live-gig) .reader .page-head .score-views select { margin-inline-start
 <style>#oemer-unavailable,#audiveris-unavailable,.pdf-reader-ai,.pdf-reader-note{display:none!important}</style><style>.pdf-reader-grid{grid-template-columns:1fr!important}</style></head><body><a class="skip" href="#main" onclick="event.preventDefault();document.querySelector('main:not([hidden]), #orchestra-page:not([hidden])')?.focus()">Skip to content</a>
 <aside id="sidebar" aria-label="Studio navigation"></aside><button id="shade" aria-label="Close navigation"></button>
 <div class="workspace"><header class="appbar"><button class="icon-btn mobile-menu" data-act="menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"></button>
-<nav id="crumbs" aria-label="Breadcrumb"></nav><div class="header-tools"><button id="phone-open" class="btn phone-open" aria-haspopup="dialog" aria-controls="phone-dialog">Connect phone</button><button class="audio-setup" data-act="audio"></button><button id="theme-toggle" class="btn" type="button" data-act="theme" aria-pressed="false">Dark mode</button><button id="fullscreen-toggle" class="btn" type="button" data-act="fullscreen" aria-label="Full Screen" hidden></button></div></header><nav id="mobile-workflows" aria-label="Main pages"><a href="#orchestra/prepare">Ensemble Design</a><a href="#library">Music Library</a><a href="#gigs">Play a Gig</a><a href="#tutorials">Tutorials</a></nav>
+<nav id="crumbs" aria-label="Breadcrumb"></nav><div class="header-tools"><button type="button" id="disk-state" aria-haspopup="dialog" aria-live="polite">Storage</button><button id="phone-open" class="btn phone-open" aria-haspopup="dialog" aria-controls="phone-dialog">Connect phone</button><button class="audio-setup" data-act="audio"></button><button id="theme-toggle" class="btn" type="button" data-act="theme" aria-pressed="false">Dark mode</button><button id="fullscreen-toggle" class="btn" type="button" data-act="fullscreen" aria-label="Full Screen" hidden></button></div></header><nav id="mobile-workflows" aria-label="Main pages"><a href="#orchestra/prepare">Ensemble Design</a><a href="#library">Music Library</a><a href="#gigs">Play a Gig</a><a href="#tutorials">Tutorials</a></nav>
 <nav id="gig-stage" aria-label="Live playlist" hidden></nav><main id="main" tabindex="-1"></main></div>
 <dialog id="phone-dialog" aria-labelledby="phone-title"></dialog><dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="notice" role="status"></div><noscript>Enable JavaScript to open the interactive score library.</noscript>
 <style>
@@ -772,52 +772,136 @@ body:not(.live-gig) .reader .page-head .score-views select { margin-inline-start
 #local-setup p{font-size:15px;line-height:1.55;margin:12px 0}
 #local-setup .local-label{color:var(--accent,#3165c4);font-size:12px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
 #local-setup #local-state{font-size:14px;border:1px solid var(--rule);border-radius:12px;padding:12px 16px;margin:20px 0}
-#local-start{width:100%;min-height:44px}
-#local-alert{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(490px,96vw);background:#fff3d7;color:#623900;padding:14px;z-index:9998;border-radius:12px}
+#local-setup button{min-height:40px;justify-content:center}
+#local-setup .storage-actions{display:grid;gap:9px}
+#local-setup .storage-files{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#local-setup summary{cursor:pointer;color:var(--accent);font-weight:600}
+#local-setup details{margin-top:18px;font-size:14px}
+#local-setup #local-start{width:100%;margin-top:14px}
+#local-setup #local-state{margin:14px 0;background:var(--paper)}
+#local-setup #storage-error,#local-alert{border:1px solid #cf8942;background:#fff3d7;color:#613700;border-radius:12px;padding:12px}
+#local-alert{position:fixed;inset:auto 12px 14px;margin:auto;width:min(490px,93vw);z-index:9998;box-shadow:0 6px 20px #17254633}
+#local-alert button{margin-left:6px;color:#613700;font-weight:700}
+#disk-state{display:flex;align-items:center;gap:6px;border-radius:18px;font-weight:600;font-size:13px;padding:8px 10px;color:var(--muted);background:var(--panel);white-space:nowrap}
+#disk-state::before{content:"";height:8px;width:8px;background:currentColor;border-radius:100%}
+#disk-state[data-mode="ok"]{color:#176144;background:#dff4e9}
+#disk-state[data-mode="warn"]{color:#844700;background:#ffedca}
+@media(max-width:1050px){#disk-state{font-size:0;gap:0;min-height:32px}#disk-state::before{width:12px;height:12px}}
+@media(max-width:540px){#local-setup h2{font-size:28px}#local-setup p{font-size:14px}.header-tools{gap:2px}#disk-state{padding:6px}}
 </style>
 <dialog id="local-setup" aria-labelledby="local-title">
   <div class="local-label">Blue Tie Music®</div>
   <h2 id="local-title">Welcome to Rubatto</h2>
-  <p>Your computer processes the score and recording. Your music stays on this device. No account or installation needed.</p>
-  <p>Open <b>Ensemble Design</b> to try a sample quartet or pair your own MXL and MP3.</p>
-  <p id="local-state" role="status">Checking browser storage…</p>
-  <button id="local-start" type="button" class="btn primary" autofocus>Start Rubatto</button>
+  <p id="local-intro"></p>
+  <div class="storage-actions">
+    <button type="button" class="btn primary" id="folder-new">Choose Library Folder</button>
+    <button type="button" class="btn" id="folder-open">Open Existing Library</button>
+    <button type="button" class="btn primary" id="folder-reconnect" hidden>Reconnect Folder</button>
+    <button type="button" class="btn" id="folder-forget" hidden>Disconnect Folder</button>
+  </div>
+  <p id="local-state" role="status"></p>
+  <p id="storage-error" role="alert" hidden></p>
+  <details id="portable">
+    <summary>Manual backup and restore</summary>
+    <p>A complete backup includes your music, playlists, practice recordings, settings and training. Restoring merges with this library and reloads Rubatto.</p>
+    <div class="storage-files">
+      <button class="btn" id="folder-download" type="button">Download Backup</button>
+      <button class="btn" id="folder-import" type="button">Restore Backup</button>
+      <input type="file" id="folder-file" hidden accept=".rubatto-library">
+    </div>
+  </details>
+  <button id="local-start" type="button">Continue in Browser</button>
 </dialog>
-<div id="local-alert" role="status" hidden><span></span> <button type="button" class="btn">Dismiss</button></div>
+<div id="local-alert" role="alert" hidden><span></span><button type="button" id="folder-fix">Storage</button><button type="button" id="hide-alert">Dismiss</button></div>
 <script>
 (()=>{
   const $=id=>document.getElementById(id),dialog=$("local-setup"),start=$("local-start"),bar=$("local-alert");
-  const key="rubatto.pages.welcome.v1";
-  window.localWarning=message=>{bar.firstElementChild.textContent=message;bar.hidden=false};
-  bar.lastElementChild.onclick=()=>bar.hidden=true;
-  let first=true;
+  const indicator=$("disk-state"),err=$("storage-error"),state=$("local-state");
+  const key="rubatto.pages.welcome.v2",supported=typeof window.showDirectoryPicker==="function";
+  let first=true,working=false,info={},blocked=false;
   try{first=localStorage.getItem(key)!=="done"}catch{}
-  async function open(){
-    dialog.showModal();
-    $("local-title").textContent=first?"Welcome to Rubatto":"Storage on this device";
-    start.textContent=first?"Start Rubatto":"Done";
-    try{
-      const count=await window.checkRubattoLibrary();
-      let protectedStorage=false;
-      try{protectedStorage=await navigator.storage.persisted()}catch{}
-      $("local-state").textContent=(count?count+" saved rehearsal"+(count===1?"":"s")+" in this browser. ":"Your library is saved in this browser. ")+
-        (protectedStorage?"Persistent storage is enabled. ":"")+
-        "Clearing site data erases your library. Use Download in Music Library to keep a .rubatto backup of each piece.";
-    }catch{
-      $("local-state").textContent="This browser is blocking local storage. Use a regular window with site data enabled to save rehearsals. You can still export MP3s.";
-      start.textContent="Continue without saving";
-    }
+  function remember(){
+    try{localStorage.setItem(key,"done")}catch{}
+    try{navigator.storage.persist().catch(()=>{})}catch{}
+    first=false;
   }
-  start.onclick=()=>{
-    if(first){
-      try{localStorage.setItem(key,"done")}catch{}
-      try{navigator.storage.persist().catch(()=>{})}catch{}
-      first=false;
-    }
-    dialog.close();
+  function warn(message){
+    bar.firstElementChild.textContent=message;bar.hidden=false;
+    if(dialog.open){err.textContent=message;err.hidden=false}
+  }
+  window.localWarning=warn;
+  function status(next){
+    info=next;
+    const {problem,name,busy,connected,pending}=info;
+    const failed=problem||(!busy&&pending);
+    const label=failed?"Save paused":busy?"Saving…":connected?"✓ Saved to disk":"Browser only";
+    indicator.textContent=label;indicator.dataset.mode=failed?"warn":busy?"busy":connected?"ok":"browser";
+    indicator.title=label+" · "+(name||"Storage settings");indicator.setAttribute("aria-label",indicator.title);
+    if(!failed&&connected&&!busy)bar.hidden=true;
+  }
+  window.folderUI={status,warn};
+  function render(){
+    const linked=!!info.name;
+    $("local-title").textContent=first?"Welcome to Rubatto":"Library storage";
+    $("folder-new").hidden=!supported||linked||blocked;
+    $("folder-open").hidden=!supported||blocked||(linked&&!info.problem);
+    $("folder-reconnect").hidden=!linked||!supported;
+    $("folder-forget").hidden=!linked;
+    $("local-intro").textContent=linked?
+      "Library folder · "+info.name+". Music, playlists, practice recordings, settings and training save automatically. Removing a piece or take keeps its file on disk.":
+      supported?"Your computer processes the music. Choose an empty folder for automatic saves, or reopen a Rubatto folder to recover your library.":
+      "Your computer processes the music. Use desktop Chrome or Edge for automatic folder saves. Here you can download a complete backup.";
+    state.textContent=blocked?"This browser is blocking local storage. Enable site data to save your library. You can still export MP3s.":
+      linked?info.problem||(info.busy?"Saving…":info.pending?"Reconnect to finish saving.":"Last saved on this device · "+new Date(info.saved).toLocaleString()):
+      supported?"Rubatto will copy your existing music and practice recordings into the folder. A synced folder also shares them with your cloud provider. Browser-only data can be lost when site data is cleared.":
+      "Clearing site data erases browser-only work. Download a backup after changes and restore it here.";
+    start.textContent=blocked?"Continue without saving":linked||!first?"Done":supported?"Continue in Browser Only":"Start Rubatto";
+    start.className=linked||!supported?"btn primary":"";
+    $("portable").open=!supported;
+    if(info.problem&&!blocked&&err.hidden&&!linked){err.textContent=info.problem;err.hidden=false}
+  }
+  async function open(){
+    if(!dialog.open)dialog.showModal();
+    err.hidden=true;render();
+    try{await window.checkRubattoLibrary();blocked=false}catch{blocked=true}
+    if(!working)render();
+  }
+  window.localSetup=()=>{if(first||info.problem)open()};
+  document.addEventListener("click",e=>{if(e.target.closest("#disk-state,#local-settings,#folder-fix"))open()});
+  $("hide-alert").onclick=()=>bar.hidden=true;
+  dialog.oncancel=e=>{if(working)e.preventDefault()};
+  start.onclick=()=>{remember();dialog.close()};
+  async function act(action,reload=false){
+    if(working)return;
+    working=true;err.hidden=true;
+    const buttons=dialog.querySelectorAll("button");
+    buttons.forEach(b=>b.disabled=true);
+    state.textContent="Checking library files… Keep Rubatto open until this finishes.";
+    try{
+      await action(window.rubattoFolder);
+      remember();bar.hidden=true;
+      if(reload)location.reload();
+      else dialog.close();
+    }catch(e){
+      if(e.name!=="AbortError"){err.textContent=e.message||"Check the folder and try again.";err.hidden=false}
+    }finally{working=false;buttons.forEach(b=>b.disabled=false);render()}
+  }
+  $("folder-new").onclick=()=>act(f=>f.pick(true));
+  $("folder-open").onclick=()=>act(f=>f.pick(false),true);
+  $("folder-reconnect").onclick=()=>act(f=>f.reconnect(),true);
+  $("folder-forget").onclick=()=>{
+    if(confirm("Disconnect this folder? Disk files will stay in place. Folder-only music will be unavailable until you reopen it. Finish any edits before Rubatto reloads."))act(f=>f.disconnect(),true);
   };
-  window.localSetup=()=>{if(first)open()};
-  document.addEventListener("click",e=>{if(e.target.closest("#local-settings"))open()});
+  $("folder-download").onclick=()=>act(async f=>{
+    const blob=await f.download(),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="Rubatto-"+new Date().toISOString().slice(0,10)+".rubatto-library";
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  });
+  $("folder-import").onclick=()=>$("folder-file").click();
+  $("folder-file").onchange=e=>{
+    const file=e.target.files[0];e.target.value="";
+    if(file)act(f=>f.importFile(file),true);
+  };
 })();
 </script>
 <style>
@@ -829,5 +913,5 @@ body:not(.live-gig) .reader .page-head .score-views select { margin-inline-start
 #easy-start[hidden]{display:none}
 </style>
 <div id="easy-start" role="status"><strong>Rubatto</strong><p>Opening your music…</p></div>
-<script src="./assets/studio.js?v=90b9ed1ad8e2e2e2" onerror="document.querySelector('#easy-start p').textContent='Check your connection and reload Rubatto.'"></script>
+<script src="./assets/studio.js?v=7103db90c56a952a" onerror="document.querySelector('#easy-start p').textContent='Check your connection and reload Rubatto.'"></script>
 </body></html>
